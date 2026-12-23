@@ -1,0 +1,7 @@
+.ask{border:0;border-top:6px solid var(--buoy);border-radius:8px;padding:1.5rem;max-width:400px;color:var(--ink)}
+.ask::backdrop{background:rgb(15 61 62 / .6)}
+.ask p{margin:0 0 1.2rem;font-weight:600}
+.ask form{display:flex;gap:.8rem;justify-content:flex-end}
+.ask button[value="no"]{background:var(--mist);color:var(--ink)}
+.ask button[value="yes"]{background:#a3261b}
+.toast{position:fixed;right:1.5rem;bottom:1.5rem;background:var(--ink);color:#fff;padding:.8rem 1.2rem;border-radius:8px;border-left:6px solid var(--buoy)}

@@ -1,0 +1,59 @@
+import mongoose from 'mongoose';
+const { Schema, model } = mongoose;
+
+const owner = { type: Schema.Types.ObjectId, ref: 'User', required: true };
+const text = { type: String, default: '', trim: true, maxlength: 300 };
+const link = { ...text, match: [/^https?:\/\//, 'Links must start with http:// or https://'] };
+
+export const User = model('User', new Schema({
+  name: { type: String, required: true, trim: true, maxlength: 60 },
+  email: {
+    type: String, required: true, unique: true, lowercase: true, trim: true,
+    match: [/^\S+@\S+\.\S+$/, 'Enter a valid email'],
+  },
+  password: { type: String, required: true },
+  headline: text,
+  bio: text,
+  github: link,
+  linkedin: link,
+}, { timestamps: true }));
+
+export const Project = model('Project', new Schema({
+  owner,
+  name: {
+    type: String, required: [true, 'Project name is required'], trim: true,
+    minlength: [2, 'Project name needs at least 2 characters'],
+    maxlength: [50, 'Project name can be 50 characters at most'],
+  },
+  repo: {
+    type: String, required: [true, 'Repo URL is required'], trim: true,
+    match: [/^https:\/\/[^\s/]+\/[^\s/]+\/\S+$/, 'Use a repo URL like https://github.com/you/app'],
+  },
+}, { timestamps: true }));
+
+const envVar = new Schema({
+  key: {
+    type: String, required: true,
+    match: [/^[A-Za-z_][A-Za-z0-9_]*$/, 'Variable names can use letters, numbers and _, and cannot start with a number'],
+  },
+  value: { type: String, default: '', maxlength: 2000 },
+}, { _id: false });
+
+export const Deployment = model('Deployment', new Schema({
+  owner,
+  project: { type: Schema.Types.ObjectId, ref: 'Project', required: true },
+  image: {
+    type: String, required: true, trim: true,
+    match: [/^[a-z0-9][a-z0-9._\-/:@]*$/i, 'Enter a valid image name, like nginx:latest'],
+  },
+  branch: { type: String, default: 'main', trim: true, maxlength: 100 },
+  port: {
+    type: Number, default: 3000, min: 1, max: 65535,
+    validate: [Number.isInteger, 'Port must be a whole number'],
+  },
+  // Kubernetes units: 250m = a quarter of a CPU core, Mi = mebibytes
+  cpu: { type: String, enum: ['250m', '500m', '1000m'], default: '250m' },
+  memory: { type: String, enum: ['128Mi', '256Mi', '512Mi'], default: '256Mi' },
+  env: [envVar],
+  status: { type: String, default: 'pending' },
+}, { timestamps: true }));
