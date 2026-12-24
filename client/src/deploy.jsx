@@ -3,6 +3,7 @@ import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { api } from './api.js';
 import { ask, toast } from './ui.js';
 import { manifest } from './manifest.js';
+import { Crumbs } from './crumbs.jsx';
 
 const blank = { project: '', image: '', branch: 'main', port: 3000, cpu: '250m', memory: '256Mi', env: '' };
 const lines = text => text.split('\n').filter(l => l.trim());
@@ -74,7 +75,7 @@ export function Wizard() {
   }
 
   return <>
-    <h1>New deployment</h1>
+    <Crumbs items={[['Deployments', '/deployments'], ['New deployment']]} />
     <ol className="steps">
       {steps.map((s, i) => <li key={s} className={i === step ? 'now' : ''}>{s}</li>)}
     </ol>
@@ -170,12 +171,18 @@ export function Detail() {
   }
 
   return <>
-    <p><Link to="/deployments">Back to deployments</Link></p>
-    <h1>{d.project?.name} <span className="badge">{d.status}</span></h1>
-    <p><small>Revision {d.revision}, created {new Date(d.createdAt).toLocaleString()}</small></p>
+    <Crumbs items={[
+      ['Projects', '/projects'],
+      [d.project?.name, '/projects/' + d.project?._id],
+      [d.image],
+    ]} />
+    <p>
+      <span className="badge">{d.status}</span>{' '}
+      <small>Revision {d.revision}, created {new Date(d.createdAt).toLocaleString()}</small>
+    </p>
 
-    <div className="steps">
-      {tabs.map(t => <button key={t} type="button" className={t === tab ? 'now' : ''}
+    <div className="subtabs">
+      {tabs.map(t => <button key={t} type="button" className={t === tab ? 'on' : ''}
         onClick={() => { setError(''); setTab(t); }}>{t}</button>)}
     </div>
     {error && <p className="error" role="alert">{error}</p>}

@@ -27,6 +27,17 @@
 .themes label.on{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent)}
 .themes input{width:16px;height:16px;margin:0}
 
+
+.top .tabs{background:none;border:0;position:static;height:auto;flex-direction:row;flex-wrap:nowrap}
+.top .tabs a{display:block;height:auto;border-radius:0}
+.top .tabs a.active{background:none}
+.top .tabs a.active::before{display:none}
+
+
+.settings .side-menu{background:none;border:0;padding:0;position:static;height:auto;align-self:start}
+.settings .side-menu a{display:block;height:auto}
+.settings .side-menu a.active::before{display:none}
+
 @media(max-width:760px){
   .top-row,.tabs{padding-left:16px;padding-right:16px}
   .settings,.themes{grid-template-columns:1fr}
