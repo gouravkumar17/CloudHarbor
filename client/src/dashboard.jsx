@@ -15,19 +15,29 @@ export function Dashboard() {
   if (!data) return <p className={error ? 'error' : ''}>{error || 'Loading…'}</p>;
 
   const { me, projects, deployments } = data;
+  const sum = (key, fallback) => deployments.reduce((t, d) => t + (parseInt(d[key]) || fallback), 0);
+  const hour = new Date().getHours();
+  const greet = hour < 12 ? 'Good morning' : hour < 17 ? 'Good afternoon' : 'Good evening';
 
   return <>
-    <h1>Welcome, {me.name}</h1>
+    <header className="hero">
+      <div>
+        <h1>{greet}, {me.name.split(' ')[0]}</h1>
+        <p>Here is your harbor at a glance.</p>
+      </div>
+      <Link className="cta" to="/deploy">New deployment</Link>
+    </header>
 
     <div className="stats">
       <Link to="/projects"><b>{projects.length}</b>Projects</Link>
-      <Link to="/deployments"><b>{deployments.length}</b>Deployments</Link>
-      <Link to="/deployments"><b>{10 - deployments.length}</b>Slots left</Link>
+      <Link to="/deployments"><b>{deployments.length}<small>/10</small></b>Deployments</Link>
+      <Link to="/deployments"><b>{sum('cpu', 250) / 1000}</b>CPU cores in limits</Link>
+      <Link to="/deployments"><b>{sum('memory', 256)}<small> MiB</small></b>Memory in limits</Link>
     </div>
 
     <h3>Recent deployments</h3>
     {deployments.length === 0
-      ? <p className="empty">Nothing deployed yet. <Link to="/deploy">Create your first deployment</Link></p>
+      ? <p className="empty">Nothing deployed yet. <Link to="/projects">Add a project</Link>, then deploy it.</p>
       : deployments.slice(0, 5).map(d =>
         <article key={d._id} className="row">
           <div>

@@ -39,6 +39,18 @@ const envVar = new Schema({
   value: { type: String, default: '', maxlength: 2000 },
 }, { _id: false });
 
+// An older version of a deployment's settings
+const revision = new Schema({
+  number: Number,
+  image: String,
+  branch: String,
+  port: Number,
+  cpu: String,
+  memory: String,
+  env: [envVar],
+  savedAt: { type: Date, default: Date.now },
+}, { _id: false });
+
 export const Deployment = model('Deployment', new Schema({
   owner,
   project: { type: Schema.Types.ObjectId, ref: 'Project', required: true },
@@ -56,4 +68,6 @@ export const Deployment = model('Deployment', new Schema({
   memory: { type: String, enum: ['128Mi', '256Mi', '512Mi'], default: '256Mi' },
   env: [envVar],
   status: { type: String, default: 'pending' },
+  revision: { type: Number, default: 1 },
+  history: [revision],
 }, { timestamps: true }));

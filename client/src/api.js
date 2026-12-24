@@ -1,13 +1,22 @@
 export async function api(path, method = 'GET', body) {
-  const token = localStorage.getItem('token');
   const res = await fetch('/api' + path, {
     method,
-    headers: { 'Content-Type': 'application/json', ...(token && { Authorization: 'Bearer ' + token }) },
+    credentials: 'same-origin',
+    headers: {
+      'Content-Type': 'application/json',
+      'X-Requested-With': 'cloudharbor',
+    },
     body: body && JSON.stringify(body),
   });
   const data = await res.json().catch(() => ({}));
-  if (res.status === 401 && token) { localStorage.removeItem('token'); location.href = '/'; }
+
+  // Session expired: go back to the login page
+  if (res.status === 401 && path !== '/login' && localStorage.getItem('loggedIn')) {
+    localStorage.removeItem('loggedIn');
+    location.href = '/';
+  }
   if (!res.ok) throw new Error(data.error || 'Cannot reach the server. Is it running?');
   return data;
 }
+
 export const values = form => Object.fromEntries(new FormData(form));

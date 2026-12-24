@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { api } from './api.js';
-import { toast } from './ui.js';
+import { ask, toast } from './ui.js';
+import { manifest } from './manifest.js';
 
 const blank = { project: '', image: '', branch: 'main', port: 3000, cpu: '250m', memory: '256Mi', env: '' };
 const lines = text => text.split('\n').filter(l => l.trim());
@@ -104,10 +105,13 @@ export function Wizard() {
   </>;
 }
 
+const tabs = ['Settings', 'History', 'Manifest', 'Logs'];
+
 export function Detail() {
   const { id } = useParams();
   const [d, setD] = useState(null);
   const [v, setV] = useState(null);
+  const [tab, setTab] = useState('Settings');
   const [error, setError] = useState('');
 
   const show = x => {
@@ -122,37 +126,93 @@ export function Detail() {
 
   const set = k => e => { setError(''); setV({ ...v, [k]: e.target.value }); };
 
-  async function save(e) {
-    e.preventDefault();
-    if (checkEnv(v.env)) return setError(checkEnv(v.env));
+  async function send(path, method, body, done) {
     setError('');
     try {
-      show(await api('/deployments/' + id, 'PUT', { ...v, env: parse(v.env) }));
-      toast('Changes saved');
+      show(await api(path, method, body));
+      toast(done);
     } catch (err) {
       setError(err.message);
     }
   }
 
+  function save(e) {
+    e.preventDefault();
+    if (checkEnv(v.env)) return setError(checkEnv(v.env));
+    send('/deployments/' + id, 'PUT', { ...v, env: parse(v.env) }, 'Changes saved');
+  }
+
+  async function rollback(number) {
+    if (await ask(`Roll back to revision ${number}?`, 'Roll back')) {
+      await send(`/deployments/${id}/rollback/${number}`, 'POST', undefined, 'Rolled back');
+    }
+  }
+
   if (!d) return <p className={error ? 'error' : ''}>{error || 'Loading…'}</p>;
 
-  return <>
-    <Link to="/deployments">Back to deployments</Link>
-    <h1>{d.project?.name} <span className="badge">{d.status}</span></h1>
-    <p>Created {new Date(d.createdAt).toLocaleString()}</p>
+  const yaml = manifest(d);
 
-    <form className="grid" onSubmit={save}>
+  async function copy() {
+    try {
+      await navigator.clipboard.writeText(yaml);
+      toast('YAML copied');
+    } catch {
+      setError('Copy is blocked in this browser. Use Download.');
+    }
+  }
+
+  function download() {
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([yaml], { type: 'text/yaml' }));
+    a.download = 'deployment.yaml';
+    a.click();
+    URL.revokeObjectURL(a.href);
+  }
+
+  return <>
+    <p><Link to="/deployments">Back to deployments</Link></p>
+    <h1>{d.project?.name} <span className="badge">{d.status}</span></h1>
+    <p><small>Revision {d.revision}, created {new Date(d.createdAt).toLocaleString()}</small></p>
+
+    <div className="steps">
+      {tabs.map(t => <button key={t} type="button" className={t === tab ? 'now' : ''}
+        onClick={() => { setError(''); setTab(t); }}>{t}</button>)}
+    </div>
+    {error && <p className="error" role="alert">{error}</p>}
+
+    {tab === 'Settings' && <form className="grid" onSubmit={save}>
       <Fields v={v} set={set} />
       <Env v={v} set={set} />
       <button>Save changes</button>
-    </form>
-    {error && <p className="error" role="alert">{error}</p>}
+    </form>}
 
-    <h3>Logs (sample data, not from your app)</h3>
-    <pre>{`[sample] Pulling image ${d.image}\n[sample] Container started\n[sample] Listening on port ${d.port}`}</pre>
+    {tab === 'History' && (!d.history?.length
+      ? <p className="empty">No older versions yet. Change a setting and save it.</p>
+      : d.history.map(r => <article key={r.number} className="row">
+        <div>
+          <h3>Revision {r.number}</h3>
+          <small>{r.image}, port {r.port}, {r.cpu} CPU, {r.memory}, {new Date(r.savedAt).toLocaleString()}</small>
+        </div>
+        <button type="button" onClick={() => rollback(r.number)}>Roll back</button>
+      </article>))}
 
-    <h3>Usage (sample data)</h3>
-    <label>CPU, 30%<progress max="100" value="30" /></label>
-    <label>Memory, 45%<progress max="100" value="45" /></label>
+    {tab === 'Manifest' && <>
+      <div className="row">
+        <p>Kubernetes YAML for your saved settings. Nothing is applied to a cluster.</p>
+        <span>
+          <button type="button" onClick={copy}>Copy</button>
+          <button type="button" onClick={download}>Download</button>
+        </span>
+      </div>
+      <pre>{yaml}</pre>
+    </>}
+
+    {tab === 'Logs' && <>
+      <h3>Logs (sample data, not from your app)</h3>
+      <pre>{`[sample] Pulling image ${d.image}\n[sample] Container started\n[sample] Listening on port ${d.port}`}</pre>
+      <h3>Usage (sample data)</h3>
+      <label>CPU, 30%<progress max="100" value="30" /></label>
+      <label>Memory, 45%<progress max="100" value="45" /></label>
+    </>}
   </>;
 }

@@ -1,0 +1,27 @@
+.login{min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:16px}
+.login-head{text-align:center}
+.login-head svg{color:var(--ink)}
+.login-head h1{font-size:24px;font-weight:300;margin:12px 0 0}
+
+.login-card,.login-alt{width:100%;max-width:340px;border:1px solid var(--line);border-radius:6px;padding:16px}
+.login-card{display:flex;flex-direction:column;gap:16px;background:var(--subtle)}
+.login-alt{text-align:center}
+
+.login-card input[aria-invalid=true]{border-color:#d1242f}
+.field-error{color:#d1242f;font-size:12px;font-weight:400}
+
+.pw{position:relative;display:block}
+.pw input{padding-right:40px}
+.login .pw button.eye{position:absolute;top:0;right:0;width:36px;height:32px;padding:0;background:transparent;border:0;color:var(--muted)}
+.login .pw button.eye:hover{color:var(--ink)}
+
+.strength{display:grid;grid-template-columns:repeat(4,1fr);gap:4px}
+.strength i{height:4px;border-radius:4px;background:var(--line)}
+.strength i.on{background:var(--green)}
+.hint{font-size:12px;color:var(--muted);font-weight:400}
+
+.check{flex-direction:row;align-items:center;gap:8px;font-weight:400}
+.check input{width:16px;height:16px;margin:0}
+
+.login .switch{background:none;border:0;padding:0;height:auto;color:var(--accent)}
+.login .switch:hover{background:none;text-decoration:underline}
