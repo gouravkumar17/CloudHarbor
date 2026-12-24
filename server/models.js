@@ -12,6 +12,8 @@ export const User = model('User', new Schema({
     match: [/^\S+@\S+\.\S+$/, 'Enter a valid email'],
   },
   password: { type: String, required: true },
+  // Raising this number signs out every older login
+  sessionVersion: { type: Number, default: 0 },
   headline: text,
   bio: text,
   github: link,
@@ -71,3 +73,14 @@ export const Deployment = model('Deployment', new Schema({
   revision: { type: Number, default: 1 },
   history: [revision],
 }, { timestamps: true }));
+
+// Who did what, and when. Old entries are removed after 90 days.
+const activity = new Schema({
+  owner,
+  action: { type: String, required: true },
+  target: { type: String, default: '' },
+}, { timestamps: { createdAt: true, updatedAt: false } });
+activity.index({ owner: 1, createdAt: -1 });
+activity.index({ createdAt: 1 }, { expireAfterSeconds: 90 * 24 * 3600 });
+
+export const Activity = model('Activity', activity);
