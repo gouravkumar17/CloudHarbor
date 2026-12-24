@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, NavLink, useLocation } from 'react-router-dom';
 import { api } from './api.js';
+import { Search } from './search.jsx';
 import './shell.css';
 
 const tabs = [['/', 'Dashboard'], ['/projects', 'Projects'], ['/deployments', 'Deployments']];
@@ -31,6 +32,7 @@ export function Header({ onLogout }) {
     <header className="top">
       <div className="top-row">
         <Link className="brand" to="/">CloudHarbor</Link>
+        <Search />
         <div className="menu" ref={menu}>
           <button type="button" className="me" aria-label="Account menu" aria-expanded={open}
             onClick={() => setOpen(!open)}>

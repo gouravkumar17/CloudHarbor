@@ -1,0 +1,18 @@
+.top button.find{display:flex;justify-content:space-between;gap:24px;width:260px;margin-left:auto;margin-right:16px;background:var(--bg);color:var(--muted);border:1px solid var(--line);font-weight:400}
+.top button.find:hover{background:var(--mist)}
+kbd{font:11px ui-monospace,Consolas,monospace;border:1px solid var(--line);border-radius:4px;padding:1px 6px}
+
+.palette{width:min(560px,92vw);margin:12vh auto auto;padding:0;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:12px;box-shadow:0 16px 48px #0006;animation:fade .12s ease-out}
+.palette::backdrop{background:#0008}
+.palette input{height:48px;border:0;border-bottom:1px solid var(--line);border-radius:12px 12px 0 0;padding:0 16px}
+.palette input:focus{outline:0;border-color:var(--line)}
+.palette ul{list-style:none;margin:0;padding:8px;max-height:320px;overflow:auto}
+.palette li{display:flex;justify-content:space-between;align-items:center;gap:16px;padding:8px 12px;border-radius:6px;cursor:pointer}
+.palette li.on{background:var(--mist)}
+.palette li small{white-space:nowrap}
+.palette p{margin:0;padding:16px;color:var(--muted)}
+
+@media(max-width:760px){
+  .top button.find{width:auto}
+  .top button.find kbd{display:none}
+}
