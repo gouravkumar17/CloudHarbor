@@ -55,27 +55,30 @@ export function Search() {
   }
 
   function keys(e) {
-    if (e.key === 'ArrowDown') { e.preventDefault(); setActive(Math.min(active + 1, results.length - 1)); }
+    if (e.key === 'ArrowDown') { e.preventDefault(); setActive(Math.max(0, Math.min(active + 1, results.length - 1))); }
     if (e.key === 'ArrowUp') { e.preventDefault(); setActive(Math.max(active - 1, 0)); }
     if (e.key === 'Enter' && results[active]) { e.preventDefault(); pick(results[active]); }
   }
 
   return <>
-    <button type="button" className="find" onClick={open}>
+    <button type="button" className="find" onClick={open} aria-label="Search (Ctrl K)">
       <span>Search…</span><kbd>Ctrl K</kbd>
     </button>
 
     <dialog ref={box} className="palette" aria-label="Search"
       onClick={e => { if (e.target === box.current) box.current.close(); }}>
       <input autoFocus placeholder="Search pages, projects and deployments" value={q} onKeyDown={keys}
-        onChange={e => { setQ(e.target.value); setActive(0); }} />
-      {results.length === 0 ? <p>No results for “{q}”</p> :
-        <ul>
-          {results.map((item, i) =>
-            <li key={item.to} className={i === active ? 'on' : ''} onClick={() => pick(item)} onMouseMove={() => setActive(i)}>
-              <span>{item.name}</span><small>{item.type}</small>
-            </li>)}
-        </ul>}
+        onChange={e => { setQ(e.target.value); setActive(0); }}
+        role="combobox" aria-label="Search" aria-expanded={results.length > 0} aria-controls="search-results"
+        aria-activedescendant={results[active] ? 'result-' + active : undefined} />
+      <ul id="search-results" role="listbox" hidden={!results.length}>
+        {results.map((item, i) =>
+          <li key={item.to} id={'result-' + i} role="option" aria-selected={i === active}
+            className={i === active ? 'on' : ''} onClick={() => pick(item)} onMouseMove={() => setActive(i)}>
+            <span>{item.name}</span><small>{item.type}</small>
+          </li>)}
+      </ul>
+      {!results.length && <p role="status">No results for “{q}”</p>}
     </dialog>
   </>;
 }

@@ -39,13 +39,20 @@ export default function Auth() {
     document.documentElement.dataset.theme = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
   }, []);
 
+  useEffect(() => {
+    document.title = `${join ? 'Create account' : 'Sign in'} · CloudHarbor`;
+  }, [join]);
+
   async function submit(e) {
     e.preventDefault();
-    const data = values(e.target);
+    const form = e.target;
+    const data = values(form);
     const found = check(data, join);
     setErrors(found);
     setError('');
-    if (Object.keys(found).length) return;
+    const first = Object.keys(found)[0];
+    if (first) return form.elements[first].focus();
+
     setBusy(true);
     try {
       await api(join ? '/register' : '/login', 'POST', data);
@@ -63,11 +70,17 @@ export default function Auth() {
     setError('');
   }
 
-  const field = name => ({ name, 'aria-invalid': !!errors[name] });
-  const Msg = name => errors[name] && <span className="field-error">{errors[name]}</span>;
+  const field = name => ({
+    id: name,
+    name,
+    'aria-invalid': !!errors[name],
+    'aria-describedby': errors[name] ? name + '-error' : undefined,
+  });
+  const Msg = name => errors[name] &&
+    <span className="field-error" id={name + '-error'} role="alert">{errors[name]}</span>;
 
   return (
-    <div className="login">
+    <main className="login">
       <header className="login-head">
         <Svg path={logo} size={48} />
         <h1>{join ? 'Create your CloudHarbor account' : 'Sign in to CloudHarbor'}</h1>
@@ -75,19 +88,31 @@ export default function Auth() {
 
       <form className="login-card" onSubmit={submit} noValidate>
         {error && <p className="error" role="alert">{error}</p>}
-        {join && <label>Name<input {...field('name')} autoComplete="name" />{Msg('name')}</label>}
-        <label>Email<input {...field('email')} type="email" autoComplete="email" />{Msg('email')}</label>
-        <label>Password
-          <span className="pw">
+
+        {join && <div>
+          <label htmlFor="name">Name</label>
+          <input {...field('name')} autoComplete="name" />
+          {Msg('name')}
+        </div>}
+
+        <div>
+          <label htmlFor="email">Email</label>
+          <input {...field('email')} type="email" autoComplete="email" />
+          {Msg('email')}
+        </div>
+
+        <div>
+          <label htmlFor="password">Password</label>
+          <div className="pw">
             <input {...field('password')} type={show ? 'text' : 'password'} value={password}
               onChange={e => setPassword(e.target.value)} autoComplete={join ? 'new-password' : 'current-password'} />
             <button type="button" className="eye" onClick={() => setShow(!show)}
               aria-label={show ? 'Hide password' : 'Show password'}>
               <Svg path={show ? eyeOff : eye} />
             </button>
-          </span>
+          </div>
           {Msg('password')}
-        </label>
+        </div>
 
         {join && password && <div>
           <div className="strength">{[1, 2, 3, 4].map(n => <i key={n} className={score(password) >= n ? 'on' : ''} />)}</div>
@@ -102,6 +127,6 @@ export default function Auth() {
         {join ? 'Already have an account? ' : 'New to CloudHarbor? '}
         <button type="button" className="switch" onClick={swap}>{join ? 'Sign in' : 'Create an account'}</button>
       </p>
-    </div>
+    </main>
   );
 }

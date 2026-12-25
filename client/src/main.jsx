@@ -1,3 +1,4 @@
+import { useEffect, useRef } from 'react';
 import { createRoot } from 'react-dom/client';
 import { BrowserRouter, Routes, Route, useLocation } from 'react-router-dom';
 import Auth from './pages/Auth.jsx';
@@ -11,6 +12,7 @@ import { Header } from './components/header.jsx';
 import { ErrorBoundary, NotFound } from './components/feedback.jsx';
 import { api } from './lib/api.js';
 import './styles/style.css';
+import './styles/a11y.css';
 
 localStorage.removeItem('token'); // left over from the old login
 
@@ -20,10 +22,26 @@ async function logout() {
   location.href = '/';
 }
 
+// Browser tab title for each section
+const titles = {
+  '': 'Dashboard', projects: 'Projects', deployments: 'Deployments',
+  deploy: 'New deployment', profile: 'Your profile', settings: 'Settings',
+};
+
 function Pages() {
   const { pathname } = useLocation();
+  const main = useRef(null);
+  const last = useRef(pathname);
+
+  useEffect(() => {
+    document.title = `${titles[pathname.split('/')[1]] || 'Page not found'} · CloudHarbor`;
+    // Move keyboard and screen reader focus to the new page
+    if (last.current !== pathname) main.current.focus();
+    last.current = pathname;
+  }, [pathname]);
+
   return (
-    <main>
+    <main id="content" ref={main} tabIndex={-1}>
       {/* The key resets the error screen when you move to another page */}
       <ErrorBoundary key={pathname}>
         <Routes>
@@ -45,6 +63,7 @@ function Pages() {
 function App() {
   if (!localStorage.getItem('loggedIn')) return <Auth />;
   return <>
+    <a className="skip" href="#content">Skip to content</a>
     <Header onLogout={logout} />
     <Pages />
   </>;

@@ -1,0 +1,29 @@
+/* Better contrast for status and error text */
+:root[data-theme=light]{--buoy:#9a6700}
+:root[data-theme=dark] .error,:root[data-theme=dark] .field-error{color:#f85149}
+
+/* "Skip to content" appears only for keyboard users */
+.skip{position:absolute;left:8px;top:-48px;z-index:50;padding:8px 16px;border-radius:6px;background:var(--accent);color:#fff}
+.skip:focus{top:8px}
+main:focus{outline:none}
+
+/* Phones */
+@media(max-width:760px){
+  /* 16px text stops iPhones from zooming into inputs */
+  input,select,textarea{font-size:16px}
+  .top-row{gap:12px}
+  .top button.find{margin:0 0 0 auto}
+  .crumbs{font-size:16px}
+  .crumbs>*{min-width:0;overflow-wrap:anywhere}
+  .row>div{min-width:0;overflow-wrap:anywhere}
+  .steps{gap:12px}
+}
+
+/* Touch screens: bigger tap targets */
+@media(pointer:coarse){
+  button,.cta,input:not([type=radio]):not([type=checkbox]),select{min-height:44px}
+  .tabs a,.side-menu a,.drop a{min-height:44px;display:flex;align-items:center}
+  .top button.me{width:44px;height:44px}
+  .login .pw button.eye{width:44px;height:44px}
+  .login .switch{min-height:44px}
+}
