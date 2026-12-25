@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
-import { api } from './api.js';
-import { Skeleton } from './feedback.jsx';
+import { api } from '../../lib/api.js';
+import { Skeleton } from '../../components/feedback.jsx';
 
 export function ActivityLog() {
   const [items, setItems] = useState(null);

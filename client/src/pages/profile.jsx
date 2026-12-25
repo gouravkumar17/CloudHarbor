@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { api, values } from './api.js';
-import { toast } from './ui.js';
-import { Skeleton } from './feedback.jsx';
-import './avatar.css';
+import { api, values } from '../lib/api.js';
+import { toast } from '../lib/ui.js';
+import { Skeleton } from '../components/feedback.jsx';
+import '../styles/avatar.css';
 
 // Crops the middle square and shrinks it to 256 x 256
 async function shrink(file) {

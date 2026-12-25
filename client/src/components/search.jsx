@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { api } from './api.js';
-import './search.css';
+import { api } from '../lib/api.js';
+import '../styles/search.css';
 
 const pages = [
   ['Dashboard', '/'], ['Projects', '/projects'], ['Deployments', '/deployments'], ['New deployment', '/deploy'],

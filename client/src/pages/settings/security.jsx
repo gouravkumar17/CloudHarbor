@@ -1,7 +1,7 @@
 import { useState } from 'react';
-import { api, values } from './api.js';
-import { ask, toast } from './ui.js';
-import './project.css';
+import { api, values } from '../../lib/api.js';
+import { ask, toast } from '../../lib/ui.js';
+import '../../styles/project.css';
 
 export function Security() {
   const [error, setError] = useState('');

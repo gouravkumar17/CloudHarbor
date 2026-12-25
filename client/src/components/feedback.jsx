@@ -1,6 +1,6 @@
 import { Component } from 'react';
 import { Link } from 'react-router-dom';
-import './feedback.css';
+import '../styles/feedback.css';
 
 // Grey blocks shown while data is loading
 export function Skeleton({ rows = 3 }) {

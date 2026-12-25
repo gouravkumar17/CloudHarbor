@@ -1,4 +1,4 @@
-import './ui.css';
+import '../styles/ui.css';
 
 // Confirmation box: resolves true if the user confirms
 export function ask(message, yes = 'Delete') {

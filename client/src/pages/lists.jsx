@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { api, values } from './api.js';
-import { ask, toast } from './ui.js';
-import { Skeleton } from './feedback.jsx';
+import { api, values } from '../lib/api.js';
+import { ask, toast } from '../lib/ui.js';
+import { Skeleton } from '../components/feedback.jsx';
 
 function useData(path) {
   const [data, setData] = useState(null);

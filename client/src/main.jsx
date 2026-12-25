@@ -1,16 +1,16 @@
 import { createRoot } from 'react-dom/client';
 import { BrowserRouter, Routes, Route, useLocation } from 'react-router-dom';
-import Auth from './Auth.jsx';
-import { Projects, Deployments } from './pages.jsx';
-import { Project } from './project.jsx';
-import { Wizard, Detail } from './deploy.jsx';
-import { Dashboard } from './dashboard.jsx';
-import { Profile } from './profile.jsx';
-import { Settings } from './settings.jsx';
-import { Header } from './header.jsx';
-import { ErrorBoundary, NotFound } from './feedback.jsx';
-import { api } from './api.js';
-import './style.css';
+import Auth from './pages/Auth.jsx';
+import { Projects, Deployments } from './pages/lists.jsx';
+import { Project } from './pages/project.jsx';
+import { Wizard, Detail } from './pages/deploy.jsx';
+import { Dashboard } from './pages/dashboard.jsx';
+import { Profile } from './pages/profile.jsx';
+import { Settings } from './pages/settings/settings.jsx';
+import { Header } from './components/header.jsx';
+import { ErrorBoundary, NotFound } from './components/feedback.jsx';
+import { api } from './lib/api.js';
+import './styles/style.css';
 
 localStorage.removeItem('token'); // left over from the old login
 

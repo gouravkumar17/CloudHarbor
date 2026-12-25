@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
-import { api, values } from './api.js';
-import './auth.css';
+import { api, values } from '../lib/api.js';
+import '../styles/auth.css';
 
 const Svg = ({ path, size = 16 }) => (
   <svg width={size} height={size} viewBox="0 0 16 16" fill="none" stroke="currentColor"

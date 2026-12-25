@@ -1,9 +1,9 @@
 import { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { api, values } from './api.js';
-import { ask, toast } from './ui.js';
-import { Crumbs } from './crumbs.jsx';
-import { Skeleton } from './feedback.jsx';
+import { api, values } from '../lib/api.js';
+import { ask, toast } from '../lib/ui.js';
+import { Crumbs } from '../components/crumbs.jsx';
+import { Skeleton } from '../components/feedback.jsx';
 
 const tabs = ['Overview', 'Deployments', 'Settings'];
 

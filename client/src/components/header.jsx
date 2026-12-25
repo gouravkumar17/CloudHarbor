@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, NavLink, useLocation } from 'react-router-dom';
-import { api } from './api.js';
+import { api } from '../lib/api.js';
 import { Search } from './search.jsx';
-import './shell.css';
-import './avatar.css';
+import '../styles/shell.css';
+import '../styles/avatar.css';
 
 const tabs = [['/', 'Dashboard'], ['/projects', 'Projects'], ['/deployments', 'Deployments']];
 

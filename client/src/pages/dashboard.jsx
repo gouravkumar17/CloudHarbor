@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { api } from './api.js';
-import { Skeleton } from './feedback.jsx';
+import { api } from '../lib/api.js';
+import { Skeleton } from '../components/feedback.jsx';
 
 export function Dashboard() {
   const [data, setData] = useState(null);

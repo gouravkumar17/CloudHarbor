@@ -1,10 +1,10 @@
 import { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
-import { api } from './api.js';
-import { ask, toast } from './ui.js';
-import { manifest } from './manifest.js';
-import { Crumbs } from './crumbs.jsx';
-import { Skeleton } from './feedback.jsx';
+import { api } from '../lib/api.js';
+import { ask, toast } from '../lib/ui.js';
+import { manifest } from '../lib/manifest.js';
+import { Crumbs } from '../components/crumbs.jsx';
+import { Skeleton } from '../components/feedback.jsx';
 
 const blank = { project: '', image: '', branch: 'main', port: 3000, cpu: '250m', memory: '256Mi', env: '' };
 const lines = text => text.split('\n').filter(l => l.trim());

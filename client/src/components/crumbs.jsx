@@ -1,6 +1,6 @@
 import { Fragment } from 'react';
 import { Link } from 'react-router-dom';
-import './project.css';
+import '../styles/project.css';
 
 // items: [['Projects', '/projects'], ['CipherStudio']]
 export function Crumbs({ items }) {
