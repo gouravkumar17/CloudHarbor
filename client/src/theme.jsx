@@ -34,8 +34,3 @@ export function Appearance() {
     </div>
   </>;
 }
-
-// Used by the old sidebar until main.jsx is replaced
-export function ThemeToggle() {
-  return null;
-}

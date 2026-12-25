@@ -1,25 +1,26 @@
+/* Breadcrumbs */
 .crumbs{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-bottom:16px;font-size:20px}
 .crumbs span{color:var(--muted)}
 .crumbs b{font-weight:600}
 
+/* Tabs inside a page */
 .subtabs{display:flex;gap:8px;margin-bottom:16px;border-bottom:1px solid var(--line);overflow-x:auto}
 .subtabs button[type=button]{background:none;border:0;border-bottom:2px solid transparent;border-radius:0;height:40px;font-weight:400}
 .subtabs button[type=button]:hover{background:var(--mist)}
 .subtabs button[type=button].on{font-weight:600;border-bottom-color:#fd8c73}
 
+/* Project overview */
 .about{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
 .about div{padding:16px;border:1px solid var(--line);border-radius:6px;min-width:0;word-break:break-word}
 .about small{display:block;margin-bottom:4px}
 
+/* Narrow single-column forms */
 .stack{display:flex;flex-direction:column;gap:16px;max-width:480px}
 .stack button{align-self:flex-start}
 
+/* Delete and sign-out areas */
 .danger{margin-top:32px;border:1px solid #d1242f;border-radius:6px;padding:16px}
 .danger button[type=button]{color:#d1242f}
 .danger button[type=button]:hover{background:#d1242f;color:#fff}
-
-nav.crumbs{flex-direction:row;position:static;height:auto;background:none;border:0;padding:0}
-nav.crumbs a{display:inline;height:auto;padding:0;color:var(--accent)}
-nav.crumbs a:hover{background:none;text-decoration:underline}
 
 @media(max-width:760px){.about{grid-template-columns:1fr}}
