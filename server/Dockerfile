@@ -10,6 +10,9 @@ WORKDIR /app
 ENV NODE_ENV=production
 COPY --from=deps /app/node_modules ./node_modules
 COPY package.json index.js models.js ./
+COPY lib ./lib
+COPY middleware ./middleware
+COPY routes ./routes
 USER node
 EXPOSE 5000
 CMD ["node", "index.js"]
