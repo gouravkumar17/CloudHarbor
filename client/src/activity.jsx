@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { api } from './api.js';
+import { Skeleton } from './feedback.jsx';
 
 export function ActivityLog() {
   const [items, setItems] = useState(null);
@@ -7,7 +8,8 @@ export function ActivityLog() {
 
   useEffect(() => { api('/activity').then(setItems).catch(e => setError(e.message)); }, []);
 
-  if (!items) return <p className={error ? 'error' : ''}>{error || 'Loading…'}</p>;
+  if (error) return <p className="error" role="alert">{error}</p>;
+  if (!items) return <Skeleton rows={4} />;
 
   // Group entries by date
   const days = {};

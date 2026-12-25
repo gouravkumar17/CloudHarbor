@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { api } from './api.js';
+import { Skeleton } from './feedback.jsx';
 
 export function Dashboard() {
   const [data, setData] = useState(null);
@@ -12,7 +13,8 @@ export function Dashboard() {
       .catch(e => setError(e.message));
   }, []);
 
-  if (!data) return <p className={error ? 'error' : ''}>{error || 'Loading…'}</p>;
+  if (error) return <p className="error" role="alert">{error}</p>;
+  if (!data) return <Skeleton />;
 
   const { me, projects, deployments } = data;
   const sum = (key, fallback) => deployments.reduce((t, d) => t + (parseInt(d[key]) || fallback), 0);

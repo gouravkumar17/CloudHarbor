@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { api, values } from './api.js';
 import { ask, toast } from './ui.js';
+import { Skeleton } from './feedback.jsx';
 
 function useData(path) {
   const [data, setData] = useState(null);
@@ -33,6 +34,7 @@ const Error_ = ({ text }) => text && <p className="error" role="alert">{text}</p
 export function Projects() {
   const { data, error, run } = useData('/projects');
   const [q, setQ] = useState('');
+  const found = data?.filter(p => p.name.toLowerCase().includes(q.toLowerCase()));
 
   async function add(e) {
     e.preventDefault();
@@ -50,8 +52,10 @@ export function Projects() {
     <Error_ text={error} />
     <input aria-label="Search projects" placeholder="Search projects" value={q} onChange={e => setQ(e.target.value)} />
 
-    {!data ? <p>Loading…</p> : !data.length ? <p className="empty">No projects yet. Add your first one above.</p> :
-      data.filter(p => p.name.toLowerCase().includes(q.toLowerCase())).map(p =>
+    {!data ? !error && <><br /><br /><Skeleton /></>
+      : !data.length ? <p className="empty">No projects yet. Add your first one above.</p>
+      : !found.length ? <p className="empty">No project matches “{q}”.</p>
+      : found.map(p =>
         <article key={p._id} className="row">
           <div>
             <h3><Link to={'/projects/' + p._id}>{p.name}</Link></h3>
@@ -76,6 +80,7 @@ export function Deployments() {
   return <>
     <h1>Deployments</h1>
     <Error_ text={error} />
+    {!data && !error && <Skeleton />}
     {data && <p>{data.length} of 10 slots used</p>}
     {data && <progress max="10" value={data.length} />}
     {data?.length === 0 && <p className="empty">Nothing deployed yet. Go to <Link to="/projects">Projects</Link> and choose Deploy.</p>}

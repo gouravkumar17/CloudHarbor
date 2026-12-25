@@ -4,6 +4,7 @@ import { api } from './api.js';
 import { ask, toast } from './ui.js';
 import { manifest } from './manifest.js';
 import { Crumbs } from './crumbs.jsx';
+import { Skeleton } from './feedback.jsx';
 
 const blank = { project: '', image: '', branch: 'main', port: 3000, cpu: '250m', memory: '256Mi', env: '' };
 const lines = text => text.split('\n').filter(l => l.trim());
@@ -80,18 +81,19 @@ export function Wizard() {
       {steps.map((s, i) => <li key={s} className={i === step ? 'now' : ''}>{s}</li>)}
     </ol>
 
-    {projects?.length === 0 ? <p className="empty"><Link to="/projects">Add a project</Link> first.</p> :
-      <form className="grid" onSubmit={next}>
+    {!projects ? !error && <><br /><Skeleton rows={2} /></>
+      : projects.length === 0 ? <p className="empty"><Link to="/projects">Add a project</Link> first.</p>
+      : <form className="grid" onSubmit={next}>
         {step === 0 && <label className="wide">Project
           <select value={v.project} onChange={set('project')} required>
             <option value="">Choose a project</option>
-            {projects?.map(p => <option key={p._id} value={p._id}>{p.name}</option>)}
+            {projects.map(p => <option key={p._id} value={p._id}>{p.name}</option>)}
           </select>
         </label>}
         {step === 1 && <Fields v={v} set={set} />}
         {step === 2 && <Env v={v} set={set} />}
         {step === 3 && <ul className="wide">
-          <li>Project: <b>{projects?.find(p => p._id === v.project)?.name}</b></li>
+          <li>Project: <b>{projects.find(p => p._id === v.project)?.name}</b></li>
           <li>Docker image: <b>{v.image}</b></li>
           <li>Branch: <b>{v.branch}</b></li>
           <li>Port: <b>{v.port}</b></li>
@@ -99,7 +101,7 @@ export function Wizard() {
           <li>{vars.length} {vars.length === 1 ? 'variable' : 'variables'}: <b>{vars.map(x => x.key).join(', ') || 'none'}</b></li>
         </ul>}
         {step > 0 && <button type="button" onClick={() => { setError(''); setStep(step - 1); }}>Back</button>}
-        <button disabled={busy || !projects}>{step < 3 ? 'Continue' : 'Save deployment'}</button>
+        <button disabled={busy}>{step < 3 ? 'Continue' : 'Save deployment'}</button>
       </form>}
 
     {error && <p className="error" role="alert">{error}</p>}
@@ -149,7 +151,7 @@ export function Detail() {
     }
   }
 
-  if (!d) return <p className={error ? 'error' : ''}>{error || 'Loading…'}</p>;
+  if (!d) return error ? <p className="error" role="alert">{error}</p> : <Skeleton />;
 
   const yaml = manifest(d);
 

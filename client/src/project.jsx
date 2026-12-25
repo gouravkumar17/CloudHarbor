@@ -3,6 +3,7 @@ import { Link, useNavigate, useParams } from 'react-router-dom';
 import { api, values } from './api.js';
 import { ask, toast } from './ui.js';
 import { Crumbs } from './crumbs.jsx';
+import { Skeleton } from './feedback.jsx';
 
 const tabs = ['Overview', 'Deployments', 'Settings'];
 
@@ -15,6 +16,9 @@ export function Project() {
   const [error, setError] = useState('');
 
   useEffect(() => {
+    setProject(null);
+    setTab('Overview');
+    setError('');
     Promise.all([api('/projects'), api('/deployments')])
       .then(([projects, all]) => {
         const found = projects.find(p => p._id === id);
@@ -25,7 +29,7 @@ export function Project() {
       .catch(e => setError(e.message));
   }, [id]);
 
-  if (!project) return <p className={error ? 'error' : ''}>{error || 'Loading…'}</p>;
+  if (!project) return error ? <p className="error" role="alert">{error}</p> : <Skeleton />;
 
   async function save(e) {
     e.preventDefault();

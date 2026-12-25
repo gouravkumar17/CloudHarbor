@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { api, values } from './api.js';
 import { toast } from './ui.js';
+import { Skeleton } from './feedback.jsx';
 import './avatar.css';
 
 // Crops the middle square and shrinks it to 256 x 256
@@ -67,7 +68,7 @@ function Photo({ me, busy, onFile, onRemove }) {
 
 export function Profile() {
   const [me, setMe] = useState(null);
-  const [stats, setStats] = useState({ projects: [], deployments: [], activity: [] });
+  const [stats, setStats] = useState(null);
   const [editing, setEditing] = useState(false);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
@@ -79,7 +80,7 @@ export function Profile() {
       .catch(e => setError(e.message));
   }, []);
 
-  if (!me) return <p className={error ? 'error' : ''}>{error || 'Loading…'}</p>;
+  if (!me) return error ? <p className="error" role="alert">{error}</p> : <Skeleton />;
 
   // Runs a profile save and shows any error
   async function update(getBody, message) {
@@ -142,23 +143,25 @@ export function Profile() {
       </aside>
 
       <section className="profile-main">
-        <div className="counts">
-          <Link to="/projects"><b>{stats.projects.length}</b>Projects</Link>
-          <Link to="/deployments"><b>{stats.deployments.length}</b>Deployments</Link>
-          <Link to="/settings/activity"><b>{stats.activity.length}</b>Recent actions</Link>
-        </div>
+        {!stats ? !error && <Skeleton /> : <>
+          <div className="counts">
+            <Link to="/projects"><b>{stats.projects.length}</b>Projects</Link>
+            <Link to="/deployments"><b>{stats.deployments.length}</b>Deployments</Link>
+            <Link to="/settings/activity"><b>{stats.activity.length}</b>Recent actions</Link>
+          </div>
 
-        <h2>Recent activity</h2>
-        {stats.activity.length === 0
-          ? <p className="empty">No activity yet.</p>
-          : stats.activity.slice(0, 6).map(a =>
-            <article key={a._id} className="row">
-              <div>
-                <b>{a.action}</b>
-                {a.target && <><br /><small>{a.target}</small></>}
-              </div>
-              <small>{new Date(a.createdAt).toLocaleDateString()}</small>
-            </article>)}
+          <h2>Recent activity</h2>
+          {stats.activity.length === 0
+            ? <p className="empty">No activity yet.</p>
+            : stats.activity.slice(0, 6).map(a =>
+              <article key={a._id} className="row">
+                <div>
+                  <b>{a.action}</b>
+                  {a.target && <><br /><small>{a.target}</small></>}
+                </div>
+                <small>{new Date(a.createdAt).toLocaleDateString()}</small>
+              </article>)}
+        </>}
       </section>
     </div>
   );
