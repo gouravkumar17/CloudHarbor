@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { api, values } from '../lib/api.js';
 import { toast } from '../lib/ui.js';
 import { Skeleton } from '../components/feedback.jsx';
+import { Calendar } from '../components/calendar.jsx';
 import '../styles/avatar.css';
 
 // Crops the middle square and shrinks it to 256 x 256
@@ -149,6 +150,8 @@ export function Profile() {
             <Link to="/deployments"><b>{stats.deployments.length}</b>Deployments</Link>
             <Link to="/settings/activity"><b>{stats.activity.length}</b>Recent actions</Link>
           </div>
+
+          <Calendar />
 
           <h2>Recent activity</h2>
           {stats.activity.length === 0

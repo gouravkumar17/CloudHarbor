@@ -20,7 +20,7 @@ export function ActivityLog() {
 
   return <>
     <h2>Activity log</h2>
-    <p>Your last 50 actions. Entries are kept for 90 days.</p>
+    <p>Your last 50 actions. Entries are kept for 1 year.</p>
 
     {items.length === 0 && <p className="empty">No activity yet.</p>}
 

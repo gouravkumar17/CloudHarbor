@@ -80,13 +80,21 @@ export const Deployment = model('Deployment', new Schema({
   history: [revision],
 }, { timestamps: true }));
 
-// Who did what, and when. Old entries are removed after 90 days.
+// Who did what, and when. Old entries are removed after 1 year.
+const KEEP = 366 * 24 * 3600;
 const activity = new Schema({
   owner,
   action: { type: String, required: true },
   target: { type: String, default: '' },
 }, { timestamps: { createdAt: true, updatedAt: false } });
 activity.index({ owner: 1, createdAt: -1 });
-activity.index({ createdAt: 1 }, { expireAfterSeconds: 90 * 24 * 3600 });
+activity.index({ createdAt: 1 }, { expireAfterSeconds: KEEP });
 
 export const Activity = model('Activity', activity);
+
+// Updates the expiry time on a database that still has the old 90-day rule
+mongoose.connection.once('open', () => {
+  mongoose.connection.db
+    .command({ collMod: Activity.collection.name, index: { keyPattern: { createdAt: 1 }, expireAfterSeconds: KEEP } })
+    .catch(() => {}); // a new database has nothing to update
+});

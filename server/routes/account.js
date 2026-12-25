@@ -8,6 +8,15 @@ const router = Router();
 const fields = ['name', 'headline', 'bio', 'github', 'linkedin', 'avatar'];
 const hidden = '-password -sessionVersion';
 
+// Falls back to UTC if the browser sends an unknown timezone
+const safeZone = zone => {
+  try {
+    return new Intl.DateTimeFormat('en', { timeZone: String(zone) }).resolvedOptions().timeZone;
+  } catch {
+    return 'UTC';
+  }
+};
+
 // Profile
 router.get('/me', h(async (req, res) => {
   res.json(await User.findById(req.uid).select(hidden));
@@ -52,6 +61,22 @@ router.post('/logout-all', h(async (req, res) => {
 // Activity log
 router.get('/activity', h(async (req, res) => {
   res.json(await Activity.find({ owner: req.uid }).sort('-createdAt').limit(50));
+}));
+
+// Number of actions on each day of the past year
+router.get('/calendar', h(async (req, res) => {
+  const timezone = safeZone(req.query.tz || 'UTC');
+  const since = new Date(Date.now() - 371 * 24 * 3600 * 1000);
+
+  const rows = await Activity.aggregate([
+    { $match: { owner: req.user._id, createdAt: { $gte: since } } },
+    { $group: {
+      _id: { $dateToString: { format: '%Y-%m-%d', date: '$createdAt', timezone } },
+      count: { $sum: 1 },
+    } },
+  ]);
+
+  res.json(Object.fromEntries(rows.map(r => [r._id, r.count])));
 }));
 
 export default router;
