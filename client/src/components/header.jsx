@@ -5,7 +5,7 @@ import { Search } from './search.jsx';
 import '../styles/shell.css';
 import '../styles/avatar.css';
 
-const tabs = [['/', 'Dashboard'], ['/projects', 'Projects'], ['/deployments', 'Deployments']];
+const tabs = [['/', 'Dashboard'], ['/projects', 'Projects'], ['/deployments', 'Deployments'], ['/insights', 'Insights']];
 
 export function Header({ onLogout }) {
   const [me, setMe] = useState(null);

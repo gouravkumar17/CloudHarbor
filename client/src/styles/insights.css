@@ -1,0 +1,28 @@
+.ins-head{display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap}
+.ins-head h1{margin:0}
+.ranges{display:flex}
+.ranges button[type=button]{border-radius:0;margin-left:-1px}
+.ranges button[type=button]:first-child{border-radius:6px 0 0 6px;margin-left:0}
+.ranges button[type=button]:last-child{border-radius:0 6px 6px 0}
+.ranges button[type=button].on{background:var(--accent);border-color:var(--accent);color:#fff}
+
+.ins-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin-top:16px}
+.panel{border:1px solid var(--line);border-radius:6px;padding:16px;min-width:0}
+.panel.full{grid-column:1/-1}
+.panel h2{font-size:16px}
+.panel>p{color:var(--muted)}
+
+/* Daily bar chart */
+.bars{display:flex;align-items:flex-end;gap:2px;height:160px;border-bottom:1px solid var(--line);margin-top:12px}
+.bars i{flex:1;min-width:0;background:var(--green);border-radius:2px 2px 0 0}
+.bars i:hover{opacity:.7}
+.bars.blue i{background:var(--accent)}
+.axis{display:flex;justify-content:space-between;margin-top:4px;font-size:12px;color:var(--muted)}
+
+/* Horizontal bars */
+.meter{display:grid;grid-template-columns:minmax(0,1fr) 2fr auto;gap:12px;align-items:center;margin-top:12px}
+.meter span{overflow-wrap:anywhere}
+.meter div{height:8px;border-radius:8px;background:var(--mist);border:1px solid var(--line);overflow:hidden}
+.meter div i{display:block;height:100%;background:var(--accent)}
+
+@media(max-width:760px){.ins-grid{grid-template-columns:minmax(0,1fr)}}

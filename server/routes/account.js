@@ -7,6 +7,7 @@ import { startSession, endSession, limiter } from '../middleware/security.js';
 const router = Router();
 const fields = ['name', 'headline', 'bio', 'github', 'linkedin', 'avatar'];
 const hidden = '-password -sessionVersion';
+const DAY = 24 * 3600 * 1000;
 
 // Falls back to UTC if the browser sends an unknown timezone
 const safeZone = zone => {
@@ -16,6 +17,8 @@ const safeZone = zone => {
     return 'UTC';
   }
 };
+
+const dayOf = timezone => ({ $dateToString: { format: '%Y-%m-%d', date: '$createdAt', timezone } });
 
 // Profile
 router.get('/me', h(async (req, res) => {
@@ -66,17 +69,22 @@ router.get('/activity', h(async (req, res) => {
 // Number of actions on each day of the past year
 router.get('/calendar', h(async (req, res) => {
   const timezone = safeZone(req.query.tz || 'UTC');
-  const since = new Date(Date.now() - 371 * 24 * 3600 * 1000);
-
   const rows = await Activity.aggregate([
-    { $match: { owner: req.user._id, createdAt: { $gte: since } } },
-    { $group: {
-      _id: { $dateToString: { format: '%Y-%m-%d', date: '$createdAt', timezone } },
-      count: { $sum: 1 },
-    } },
+    { $match: { owner: req.user._id, createdAt: { $gte: new Date(Date.now() - 371 * DAY) } } },
+    { $group: { _id: dayOf(timezone), count: { $sum: 1 } } },
   ]);
-
   res.json(Object.fromEntries(rows.map(r => [r._id, r.count])));
+}));
+
+// Actions per day and per type, for the graphs
+router.get('/insights', h(async (req, res) => {
+  const timezone = safeZone(req.query.tz || 'UTC');
+  const days = [7, 30, 90].includes(Number(req.query.days)) ? Number(req.query.days) : 30;
+  const rows = await Activity.aggregate([
+    { $match: { owner: req.user._id, createdAt: { $gte: new Date(Date.now() - (days + 1) * DAY) } } },
+    { $group: { _id: { day: dayOf(timezone), action: '$action' }, count: { $sum: 1 } } },
+  ]);
+  res.json(rows.map(r => ({ day: r._id.day, action: r._id.action, count: r.count })));
 }));
 
 export default router;

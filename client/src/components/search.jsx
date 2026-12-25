@@ -5,7 +5,7 @@ import '../styles/search.css';
 
 const pages = [
   ['Dashboard', '/'], ['Projects', '/projects'], ['Deployments', '/deployments'], ['New deployment', '/deploy'],
-  ['Your profile', '/profile'], ['Appearance', '/settings/appearance'],
+  ['Insights', '/insights'], ['Your profile', '/profile'], ['Appearance', '/settings/appearance'],
   ['Password and sessions', '/settings/security'], ['Activity log', '/settings/activity'],
 ].map(([name, to]) => ({ name, to, type: 'Page' }));
 

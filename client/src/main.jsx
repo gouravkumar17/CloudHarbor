@@ -6,6 +6,7 @@ import { Projects, Deployments } from './pages/lists.jsx';
 import { Project } from './pages/project.jsx';
 import { Wizard, Detail } from './pages/deploy.jsx';
 import { Dashboard } from './pages/dashboard.jsx';
+import { Insights } from './pages/insights.jsx';
 import { Profile } from './pages/profile.jsx';
 import { Settings } from './pages/settings/settings.jsx';
 import { Header } from './components/header.jsx';
@@ -24,7 +25,7 @@ async function logout() {
 
 // Browser tab title for each section
 const titles = {
-  '': 'Dashboard', projects: 'Projects', deployments: 'Deployments',
+  '': 'Dashboard', projects: 'Projects', deployments: 'Deployments', insights: 'Insights',
   deploy: 'New deployment', profile: 'Your profile', settings: 'Settings',
 };
 
@@ -51,6 +52,7 @@ function Pages() {
           <Route path="/deployments" element={<Deployments />} />
           <Route path="/deploy" element={<Wizard />} />
           <Route path="/deployments/:id" element={<Detail />} />
+          <Route path="/insights" element={<Insights />} />
           <Route path="/profile" element={<Profile />} />
           <Route path="/settings/*" element={<Settings />} />
           <Route path="*" element={<NotFound />} />
