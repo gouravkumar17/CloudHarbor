@@ -9,7 +9,7 @@ const { MONGO_URI, JWT_SECRET, PORT = 5000, COOKIE_SECURE } = process.env;
 const LIMIT = 10; // deployments per tenant
 const app = express();
 app.set('trust proxy', 1); // real visitor IP behind Nginx
-app.use(express.json({ limit: '50kb' }));
+app.use(express.json({ limit: '100kb' })); // room for a small profile photo
 
 client.collectDefaultMetrics();
 const hits = new client.Counter({ name: 'http_requests_total', help: 'Requests', labelNames: ['method', 'status'] });
@@ -125,7 +125,7 @@ app.get('/api/activity', h(async (req, res) => res.json(
 )));
 
 // Profile
-const fields = ['name', 'headline', 'bio', 'github', 'linkedin'];
+const fields = ['name', 'headline', 'bio', 'github', 'linkedin', 'avatar'];
 const hidden = '-password -sessionVersion';
 app.get('/api/me', h(async (req, res) => res.json(await User.findById(req.uid).select(hidden))));
 app.put('/api/me', h(async (req, res) => {

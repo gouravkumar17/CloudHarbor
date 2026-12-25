@@ -3,6 +3,7 @@ import { Link, NavLink, useLocation } from 'react-router-dom';
 import { api } from './api.js';
 import { Search } from './search.jsx';
 import './shell.css';
+import './avatar.css';
 
 const tabs = [['/', 'Dashboard'], ['/projects', 'Projects'], ['/deployments', 'Deployments']];
 
@@ -12,8 +13,16 @@ export function Header({ onLogout }) {
   const menu = useRef(null);
   const { pathname } = useLocation();
 
-  // Reload the name after moving between pages
-  useEffect(() => { setOpen(false); api('/me').then(setMe).catch(() => {}); }, [pathname]);
+  const loadMe = () => api('/me').then(setMe).catch(() => {});
+
+  // Reload after moving between pages
+  useEffect(() => { setOpen(false); loadMe(); }, [pathname]);
+
+  // Reload right after the profile or photo is saved
+  useEffect(() => {
+    window.addEventListener('profile-changed', loadMe);
+    return () => window.removeEventListener('profile-changed', loadMe);
+  }, []);
 
   // Close the menu on outside click or Escape
   useEffect(() => {
@@ -36,7 +45,7 @@ export function Header({ onLogout }) {
         <div className="menu" ref={menu}>
           <button type="button" className="me" aria-label="Account menu" aria-expanded={open}
             onClick={() => setOpen(!open)}>
-            {me?.name[0].toUpperCase() || '?'}
+            {me?.avatar ? <img src={me.avatar} alt="" /> : me?.name[0].toUpperCase() || '?'}
           </button>
           {open && <div className="drop">
             <p>{me?.name}<br /><small>{me?.email}</small></p>

@@ -14,6 +14,12 @@ export const User = model('User', new Schema({
   password: { type: String, required: true },
   // Raising this number signs out every older login
   sessionVersion: { type: Number, default: 0 },
+  // Small profile photo stored as a data URL
+  avatar: {
+    type: String, default: '',
+    maxlength: [45000, 'Photo is too large'],
+    match: [/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/, 'Upload a valid photo'],
+  },
   headline: text,
   bio: text,
   github: link,
