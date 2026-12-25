@@ -14,9 +14,10 @@
 .photo-menu button[type=button]{justify-content:flex-start;padding:0 8px;border:0;background:none;color:var(--ink);font-weight:400}
 .photo-menu button[type=button]:hover{background:var(--mist)}
 
+.profile-main{min-width:0}
 .profile-main h2{font-size:16px;margin:0 0 8px}
 .counts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin-bottom:24px}
-.counts a{padding:16px;border:1px solid var(--line);border-radius:6px;color:var(--muted)}
+.counts a{padding:16px;min-width:0;border:1px solid var(--line);border-radius:6px;color:var(--muted)}
 .counts a:hover{border-color:var(--accent);text-decoration:none}
 .counts b{display:block;font-size:24px;line-height:32px;color:var(--ink)}
 
@@ -29,6 +30,10 @@
 .top button.me img{width:100%;height:100%;border-radius:50%;object-fit:cover;display:block}
 
 @media(max-width:760px){
-  .profile-page{grid-template-columns:1fr}
-  .photo-wrap{max-width:200px}
+  .profile-page{grid-template-columns:minmax(0,1fr);gap:24px}
+  .photo-wrap{max-width:200px;margin:0 auto}
+  .profile-side{text-align:center}
+  .profile-form{text-align:left}
+  .counts{gap:8px}
+  .counts a{padding:12px 8px;text-align:center}
 }
