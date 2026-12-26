@@ -2,6 +2,11 @@ import { useState } from 'react';
 import { api } from '../lib/api.js';
 import '../styles/github.css';
 
+// Remembers for this account that a check was run (used by Getting started)
+const markChecked = () => api('/me')
+  .then(me => localStorage.setItem('checked-' + me._id, '1'))
+  .catch(() => {}); // the check result still shows if this fails
+
 export function Readiness({ repo }) {
   const [result, setResult] = useState(null);
   const [error, setError] = useState('');
@@ -12,6 +17,7 @@ export function Readiness({ repo }) {
     setBusy(true);
     try {
       setResult(await api('/github/check?repo=' + encodeURIComponent(repo)));
+      await markChecked();
     } catch (e) {
       setResult(null);
       setError(e.message);

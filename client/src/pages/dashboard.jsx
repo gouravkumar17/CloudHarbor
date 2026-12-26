@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { api } from '../lib/api.js';
 import { Skeleton } from '../components/feedback.jsx';
+import { GettingStarted } from '../components/start.jsx';
 
 export function Dashboard() {
   const [data, setData] = useState(null);
@@ -29,6 +30,8 @@ export function Dashboard() {
       </div>
       <Link className="cta" to="/deploy">New deployment</Link>
     </header>
+
+    <GettingStarted me={me} projects={projects} deployments={deployments} />
 
     <div className="stats">
       <Link to="/projects"><b>{projects.length}</b>Projects</Link>
