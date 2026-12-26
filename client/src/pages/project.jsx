@@ -5,8 +5,9 @@ import { ask, toast } from '../lib/ui.js';
 import { Crumbs } from '../components/crumbs.jsx';
 import { Skeleton } from '../components/feedback.jsx';
 import { Readiness } from '../components/readiness.jsx';
+import { Generator } from '../components/generator.jsx';
 
-const tabs = ['Overview', 'Deployments', 'Readiness', 'Settings'];
+const tabs = ['Overview', 'Deployments', 'Readiness', 'Files', 'Settings'];
 
 export function Project() {
   const { id } = useParams();
@@ -89,6 +90,8 @@ export function Project() {
       </article>))}
 
     {tab === 'Readiness' && <Readiness key={project.repo} repo={project.repo} />}
+
+    {tab === 'Files' && <Generator />}
 
     {tab === 'Settings' && <>
       <form className="stack" onSubmit={save}>
