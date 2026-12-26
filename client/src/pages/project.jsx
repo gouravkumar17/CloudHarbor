@@ -4,8 +4,9 @@ import { api, values } from '../lib/api.js';
 import { ask, toast } from '../lib/ui.js';
 import { Crumbs } from '../components/crumbs.jsx';
 import { Skeleton } from '../components/feedback.jsx';
+import { Readiness } from '../components/readiness.jsx';
 
-const tabs = ['Overview', 'Deployments', 'Settings'];
+const tabs = ['Overview', 'Deployments', 'Readiness', 'Settings'];
 
 export function Project() {
   const { id } = useParams();
@@ -86,6 +87,8 @@ export function Project() {
         </div>
         <span className="badge">{d.status}</span>
       </article>))}
+
+    {tab === 'Readiness' && <Readiness key={project.repo} repo={project.repo} />}
 
     {tab === 'Settings' && <>
       <form className="stack" onSubmit={save}>
