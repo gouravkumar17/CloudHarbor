@@ -1,0 +1,8 @@
+.import{display:flex;flex-wrap:wrap;align-items:center;gap:12px;margin:-4px 0 16px}
+.import>span{color:var(--muted);font-size:12px}
+
+.repo-card{border:1px solid var(--line);border-radius:6px;background:var(--subtle);padding:12px 16px;margin-bottom:16px;overflow-wrap:anywhere}
+.repo-card p{margin:4px 0;color:var(--muted)}
+.repo-card div{display:flex;flex-wrap:wrap;gap:4px 16px;font-size:12px;color:var(--muted)}
+
+.dot::before{content:"";display:inline-block;width:8px;height:8px;margin-right:6px;border-radius:50%;background:var(--accent)}

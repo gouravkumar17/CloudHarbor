@@ -1,8 +1,9 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { api, values } from '../lib/api.js';
 import { ask, toast } from '../lib/ui.js';
 import { Skeleton } from '../components/feedback.jsx';
+import '../styles/github.css';
 
 function useData(path) {
   const [data, setData] = useState(null);
@@ -34,21 +35,67 @@ const Error_ = ({ text }) => text && <p className="error" role="alert">{text}</p
 export function Projects() {
   const { data, error, run } = useData('/projects');
   const [q, setQ] = useState('');
+  const [repo, setRepo] = useState(null);
+  const [problem, setProblem] = useState('');
+  const [busy, setBusy] = useState(false);
+  const form = useRef(null);
   const found = data?.filter(p => p.name.toLowerCase().includes(q.toLowerCase()));
+
+  // Removes the preview when the URL changes
+  const reset = () => { setRepo(null); setProblem(''); };
+
+  async function importRepo() {
+    const { repo: url, name } = form.current.elements;
+    reset();
+    if (!url.value.trim()) { setProblem('Paste a GitHub repo URL first'); return url.focus(); }
+    setBusy(true);
+    try {
+      const info = await api('/github?repo=' + encodeURIComponent(url.value));
+      // Ignore the answer if the URL was changed while loading
+      if (form.current?.elements.repo.value === url.value) {
+        setRepo(info);
+        if (!name.value.trim()) name.value = info.name.slice(0, 50);
+      }
+    } catch (e) {
+      setProblem(e.message);
+    }
+    setBusy(false);
+  }
 
   async function add(e) {
     e.preventDefault();
     const f = e.target;
-    if (await run(() => api('/projects', 'POST', values(f)), 'Project added')) f.reset();
+    if (await run(() => api('/projects', 'POST', values(f)), 'Project added')) {
+      f.reset();
+      reset();
+    }
   }
 
   return <>
     <h1>Projects</h1>
-    <form className="bar" onSubmit={add}>
+    <form className="bar" onSubmit={add} ref={form}>
       <Field label="Project name" name="name" required />
-      <Field label="Git repo URL" name="repo" type="url" required placeholder="https://github.com/you/app" />
+      <Field label="Git repo URL" name="repo" type="url" required placeholder="https://github.com/you/app" onChange={reset} />
       <button>Add project</button>
     </form>
+
+    <div className="import">
+      <button type="button" onClick={importRepo} disabled={busy}>{busy ? 'Importing…' : 'Import from GitHub'}</button>
+      <span>Public repos only. Fills the name and shows repo details.</span>
+    </div>
+    <Error_ text={problem} />
+
+    {repo && <div className="repo-card" role="status">
+      <b>{repo.name}</b>
+      <p>{repo.description || 'No description'}</p>
+      <div>
+        <span className="dot">{repo.language}</span>
+        <span>★ {repo.stars}</span>
+        <span>Default branch: {repo.defaultBranch}</span>
+        <span>Branches: {repo.branches.length}{repo.branches.length === 100 ? '+' : ''}</span>
+      </div>
+    </div>}
+
     <Error_ text={error} />
     <input aria-label="Search projects" placeholder="Search projects" value={q} onChange={e => setQ(e.target.value)} />
 

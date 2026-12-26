@@ -20,9 +20,12 @@ const checkEnv = text => {
   return bad ? `Fix "${bad.split('=')[0].trim()}": use KEY=value. A name can have letters, numbers and _, and cannot start with a number.` : '';
 };
 
-const Fields = ({ v, set }) => <>
+const Fields = ({ v, set, branches = [] }) => <>
   <label>Docker image<input value={v.image} onChange={set('image')} required placeholder="nginx:latest" /></label>
-  <label>Branch<input value={v.branch} onChange={set('branch')} required /></label>
+  <label>Branch
+    <input value={v.branch} onChange={set('branch')} required list="branches" />
+    <datalist id="branches">{branches.map(b => <option key={b} value={b} />)}</datalist>
+  </label>
   <label>Container port<input type="number" min="1" max="65535" value={v.port} onChange={set('port')} required /></label>
   <label>CPU limit
     <select value={v.cpu} onChange={set('cpu')}>
@@ -49,12 +52,31 @@ export function Wizard() {
   const go = useNavigate();
   const [step, setStep] = useState(0);
   const [projects, setProjects] = useState(null);
+  const [branches, setBranches] = useState([]);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const [v, setV] = useState({ ...blank, project: params.get('project') || '' });
   const set = k => e => { setError(''); setV({ ...v, [k]: e.target.value }); };
 
   useEffect(() => { api('/projects').then(setProjects).catch(e => setError(e.message)); }, []);
+
+  // Load branch names from GitHub for the chosen project
+  const repo = projects?.find(p => p._id === v.project)?.repo;
+  useEffect(() => {
+    let current = true;
+    setBranches([]);
+    if (!repo?.startsWith('https://github.com/')) return;
+    api('/github?repo=' + encodeURIComponent(repo))
+      .then(info => {
+        if (!current) return;
+        setBranches(info.branches);
+        // Replace "main" only if this repo does not have it
+        setV(old => old.branch === 'main' && !info.branches.includes('main')
+          ? { ...old, branch: info.defaultBranch } : old);
+      })
+      .catch(() => {}); // suggestions are optional; typing still works
+    return () => { current = false; };
+  }, [repo]);
 
   const steps = ['Project', 'Container', 'Variables', 'Review'];
   const vars = parse(v.env);
@@ -90,7 +112,7 @@ export function Wizard() {
             {projects.map(p => <option key={p._id} value={p._id}>{p.name}</option>)}
           </select>
         </label>}
-        {step === 1 && <Fields v={v} set={set} />}
+        {step === 1 && <Fields v={v} set={set} branches={branches} />}
         {step === 2 && <Env v={v} set={set} />}
         {step === 3 && <ul className="wide">
           <li>Project: <b>{projects.find(p => p._id === v.project)?.name}</b></li>
