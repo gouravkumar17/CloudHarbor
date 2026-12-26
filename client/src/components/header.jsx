@@ -10,6 +10,13 @@ const tabs = [
   ['/insights', 'Insights'], ['/help', 'Help'],
 ];
 
+const Anchor = () => (
+  <svg width="24" height="24" viewBox="0 0 16 16" fill="none" stroke="currentColor"
+    strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <path d="M8 1.5a2 2 0 100 4 2 2 0 000-4zM8 5.5v9M5 8h6M2 9.5c.5 3 3 5 6 5s5.5-2 6-5" />
+  </svg>
+);
+
 export function Header({ onLogout }) {
   const [me, setMe] = useState(null);
   const [open, setOpen] = useState(false);
@@ -43,7 +50,9 @@ export function Header({ onLogout }) {
   return (
     <header className="top">
       <div className="top-row">
-        <Link className="brand" to="/">CloudHarbor</Link>
+        <Link className="brand" to="/" style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+          <Anchor />CloudHarbor
+        </Link>
         <Search />
         <div className="menu" ref={menu}>
           <button type="button" className="me" aria-label="Account menu" aria-expanded={open}

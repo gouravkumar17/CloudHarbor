@@ -1,10 +1,16 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
+import { FaGithub, FaLinkedin } from 'react-icons/fa';
 import { api, values } from '../lib/api.js';
 import { toast } from '../lib/ui.js';
 import { Skeleton } from '../components/feedback.jsx';
 import { Calendar } from '../components/calendar.jsx';
 import '../styles/avatar.css';
+
+const social = { display: 'flex', alignItems: 'center', gap: 8, color: 'var(--ink)' };
+
+// Shows the username from a profile link, like "gouravkumar17"
+const handle = (url, fallback) => url.replace(/\/+$/, '').split('?')[0].split('/').pop() || fallback;
 
 // Crops the middle square and shrinks it to 256 x 256
 async function shrink(file) {
@@ -137,8 +143,12 @@ export function Profile() {
             </div>
             {me.bio && <p>{me.bio}</p>}
             <button type="button" onClick={() => setEditing(true)}>Edit profile</button>
-            {me.github && <a href={me.github} target="_blank" rel="noreferrer">GitHub</a>}
-            {me.linkedin && <a href={me.linkedin} target="_blank" rel="noreferrer">LinkedIn</a>}
+            {me.github && <a style={social} href={me.github} target="_blank" rel="noreferrer">
+              <FaGithub size={18} aria-label="GitHub" />{handle(me.github, 'GitHub')}
+            </a>}
+            {me.linkedin && <a style={social} href={me.linkedin} target="_blank" rel="noreferrer">
+              <FaLinkedin size={18} color="#0a66c2" aria-label="LinkedIn" />{handle(me.linkedin, 'LinkedIn')}
+            </a>}
             <small>Joined {new Date(me.createdAt).toLocaleDateString(undefined, { month: 'long', year: 'numeric' })}</small>
           </>}
       </aside>
