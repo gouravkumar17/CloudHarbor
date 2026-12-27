@@ -21,6 +21,7 @@
 
 /* Settings page */
 .settings{display:grid;grid-template-columns:200px minmax(0,1fr);gap:32px}
+.settings>*{min-width:0}
 .side-menu{display:flex;flex-direction:column;align-self:start;gap:4px}
 .side-menu a{padding:6px 8px;border-radius:6px;color:var(--ink)}
 .side-menu a:hover{background:var(--mist);text-decoration:none}
@@ -34,5 +35,7 @@
 
 @media(max-width:760px){
   .top-row,.tabs{padding-left:16px;padding-right:16px}
-  .settings,.themes{grid-template-columns:1fr}
+  .settings,.themes{grid-template-columns:minmax(0,1fr)}
+  .settings{gap:16px}
+  .side-menu{align-self:stretch}
 }

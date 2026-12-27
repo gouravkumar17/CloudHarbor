@@ -1,0 +1,17 @@
+.mon-head{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.mon-head>div{min-width:0;overflow-wrap:anywhere}
+.mon-head>span{display:flex;align-items:center;gap:8px}
+
+.status{display:inline-block;width:10px;height:10px;margin-right:8px;border-radius:50%;background:var(--muted)}
+.status.up{background:var(--green)}
+.status.down{background:#d1242f}
+
+.mon-stats{display:flex;flex-wrap:wrap;gap:4px 24px;margin:12px 0;color:var(--muted)}
+.mon-stats b{color:var(--ink)}
+
+/* One bar per check: height is response time */
+.pings{display:flex;align-items:flex-end;justify-content:flex-end;gap:2px;height:64px;border-bottom:1px solid var(--line);overflow:hidden}
+.pings i{flex:1;max-width:8px;min-width:2px;background:var(--green);border-radius:2px 2px 0 0}
+.pings i.down{background:#d1242f}
+.pings i:hover{opacity:.7}
+.pings-axis{display:flex;justify-content:space-between;margin-top:4px;font-size:12px;color:var(--muted)}

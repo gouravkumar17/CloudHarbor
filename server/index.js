@@ -3,11 +3,13 @@ import mongoose from 'mongoose';
 import client from 'prom-client';
 import { csrf, requireLogin } from './middleware/security.js';
 import { errorHandler } from './middleware/errors.js';
+import { startMonitoring } from './lib/monitor.js';
 import auth from './routes/auth.js';
 import account from './routes/account.js';
 import projects from './routes/projects.js';
 import deployments from './routes/deployments.js';
 import github from './routes/github.js';
+import monitors from './routes/monitors.js';
 
 const { MONGO_URI, JWT_SECRET, PORT = 5000 } = process.env;
 if (!JWT_SECRET) throw new Error('Set JWT_SECRET in server/.env');
@@ -35,8 +37,10 @@ app.use('/api', account);
 app.use('/api/projects', projects);
 app.use('/api/deployments', deployments);
 app.use('/api/github', github);
+app.use('/api/monitors', monitors);
 
 app.use(errorHandler);
 
 await mongoose.connect(MONGO_URI);
 app.listen(PORT, () => console.log(`API on http://localhost:${PORT}`));
+startMonitoring();

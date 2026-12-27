@@ -7,7 +7,7 @@ import '../styles/avatar.css';
 
 const tabs = [
   ['/', 'Dashboard'], ['/projects', 'Projects'], ['/deployments', 'Deployments'],
-  ['/insights', 'Insights'], ['/help', 'Help'],
+  ['/insights', 'Insights'], ['/monitors', 'Monitors'], ['/help', 'Help'],
 ];
 
 const Anchor = () => (
