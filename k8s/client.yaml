@@ -1,0 +1,45 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: client
+  namespace: cloudharbor
+spec:
+  replicas: 2   # two copies, so one can restart while the other serves
+  selector:
+    matchLabels:
+      app: client
+  template:
+    metadata:
+      labels:
+        app: client
+    spec:
+      containers:
+        - name: client
+          image: cloudharbor-client:v1
+          imagePullPolicy: IfNotPresent
+          ports:
+            - containerPort: 80
+          readinessProbe:
+            httpGet:
+              path: /
+              port: 80
+            periodSeconds: 10
+          resources:
+            requests:
+              cpu: 25m
+              memory: 32Mi
+            limits:
+              memory: 128Mi
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: client
+  namespace: cloudharbor
+spec:
+  type: LoadBalancer   # Docker Desktop opens this on localhost
+  selector:
+    app: client
+  ports:
+    - port: 8080
+      targetPort: 80

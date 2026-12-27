@@ -1,0 +1,56 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: server
+  namespace: cloudharbor
+spec:
+  replicas: 1   # rate limit and uptime checks live in memory, so keep one copy
+  selector:
+    matchLabels:
+      app: server
+  template:
+    metadata:
+      labels:
+        app: server
+    spec:
+      containers:
+        - name: server
+          image: cloudharbor-server:v1
+          imagePullPolicy: IfNotPresent   # use the image built on this laptop
+          ports:
+            - containerPort: 5000
+          env:
+            - name: MONGO_URI
+              value: mongodb://mongo:27017/berth
+            - name: JWT_SECRET
+              valueFrom:
+                secretKeyRef:
+                  name: server-secret
+                  key: JWT_SECRET
+          readinessProbe:
+            httpGet:
+              path: /metrics
+              port: 5000
+            periodSeconds: 10
+          resources:
+            requests:
+              cpu: 100m
+              memory: 128Mi
+            limits:
+              memory: 512Mi
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 1000
+            allowPrivilegeEscalation: false
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: server
+  namespace: cloudharbor
+spec:
+  selector:
+    app: server
+  ports:
+    - port: 5000
+      targetPort: 5000
