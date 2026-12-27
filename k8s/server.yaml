@@ -13,10 +13,11 @@ spec:
       labels:
         app: server
     spec:
+      serviceAccountName: cloudharbor-server   # gives the permissions from rbac.yaml
       containers:
         - name: server
-          image: cloudharbor-server:v1
-          imagePullPolicy: IfNotPresent   # use the image built on this laptop
+          image: cloudharbor-server:v2
+          imagePullPolicy: IfNotPresent
           ports:
             - containerPort: 5000
           env:

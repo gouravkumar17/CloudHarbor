@@ -1,6 +1,7 @@
 import { Router } from 'express';
 import { Project, Deployment } from '../models.js';
 import { h, fail, pick, log } from '../lib/helpers.js';
+import * as cluster from '../lib/k8s.js';
 
 // Mounted at /api/projects
 const router = Router();
@@ -28,9 +29,17 @@ router.put('/:id', h(async (req, res) => {
 }));
 
 router.delete('/:id', h(async (req, res) => {
-  const project = await Project.findOneAndDelete({ _id: req.params.id, owner: req.uid });
+  const project = await Project.findOne({ _id: req.params.id, owner: req.uid });
   if (!project) fail(404, 'Project not found');
+
+  // Stop the running apps first, so nothing is left behind in the cluster
+  if (cluster.enabled) {
+    const list = await Deployment.find({ project: project._id });
+    for (const d of list) await cluster.remove(d);
+  }
+
   await Deployment.deleteMany({ project: project._id });
+  await project.deleteOne();
   await log(req.uid, 'Deleted project', project.name);
   res.json({ ok: true });
 }));

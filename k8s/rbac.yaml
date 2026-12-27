@@ -1,0 +1,38 @@
+# The identity the backend runs as
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: cloudharbor-server
+  namespace: cloudharbor
+---
+# Only what deployments need. No access to secrets.
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: cloudharbor-deployer
+rules:
+  - apiGroups: [""]
+    resources: [namespaces, services, resourcequotas]
+    verbs: [get, list, create, patch, delete]
+  - apiGroups: [apps]
+    resources: [deployments]
+    verbs: [get, list, create, patch, delete]
+  - apiGroups: [networking.k8s.io]
+    resources: [networkpolicies]
+    verbs: [get, list, create, patch, delete]
+  - apiGroups: [""]
+    resources: [pods, pods/log, events]
+    verbs: [get, list]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: cloudharbor-deployer
+subjects:
+  - kind: ServiceAccount
+    name: cloudharbor-server
+    namespace: cloudharbor
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: cloudharbor-deployer

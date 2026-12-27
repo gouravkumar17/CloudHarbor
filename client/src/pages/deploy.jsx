@@ -47,6 +47,31 @@ const Env = ({ v, set }) => <label className="wide">Environment variables, one K
   <textarea rows="5" value={v.env} onChange={set('env')} />
 </label>;
 
+// Runs load() now and every 5 seconds while the page is open
+function usePoll(load, key, active = true) {
+  const [data, setData] = useState(null);
+  const [error, setError] = useState('');
+
+  useEffect(() => {
+    if (!active) return;
+    let current = true;
+    let timer;
+    const tick = async () => {
+      try {
+        const result = await load();
+        if (current) { setData(result); setError(''); }
+      } catch (e) {
+        if (current) setError(e.message);
+      }
+      if (current) timer = setTimeout(tick, 5000);
+    };
+    tick();
+    return () => { current = false; clearTimeout(timer); };
+  }, [key, active]);
+
+  return [data, error];
+}
+
 export function Wizard() {
   const [params] = useSearchParams();
   const go = useNavigate();
@@ -70,11 +95,10 @@ export function Wizard() {
       .then(info => {
         if (!current) return;
         setBranches(info.branches);
-        // Replace "main" only if this repo does not have it
         setV(old => old.branch === 'main' && !info.branches.includes('main')
           ? { ...old, branch: info.defaultBranch } : old);
       })
-      .catch(() => {}); // suggestions are optional; typing still works
+      .catch(() => {}); // suggestions are optional
     return () => { current = false; };
   }, [repo]);
 
@@ -139,6 +163,9 @@ export function Detail() {
   const [tab, setTab] = useState('Settings');
   const [error, setError] = useState('');
 
+  const [live, liveError] = usePoll(() => api(`/deployments/${id}/status`), id);
+  const [output, outputError] = usePoll(() => api(`/deployments/${id}/logs`), id, tab === 'Logs');
+
   const show = x => {
     setD(x);
     setV({
@@ -176,6 +203,7 @@ export function Detail() {
   if (!d) return error ? <p className="error" role="alert">{error}</p> : <Skeleton />;
 
   const yaml = manifest(d);
+  const connected = live?.enabled;
 
   async function copy() {
     try {
@@ -200,10 +228,25 @@ export function Detail() {
       [d.project?.name, '/projects/' + d.project?._id],
       [d.image],
     ]} />
-    <p>
-      <span className="badge">{d.status}</span>{' '}
-      <small>Revision {d.revision}, created {new Date(d.createdAt).toLocaleString()}</small>
-    </p>
+
+    <div className="row">
+      <p role="status">
+        <span className="badge">{live?.state || d.status}</span>{' '}
+        <small>Revision {d.revision}
+          {connected && `, restarts: ${live.restarts}${live.reason ? `, ${live.reason}` : ''}`}
+        </small>
+      </p>
+      {connected && <button type="button"
+        onClick={() => send(`/deployments/${id}/deploy`, 'POST', undefined, 'Sent to the cluster')}>Redeploy</button>}
+    </div>
+
+    {connected && <>
+      <p><small>To open this app, run the command below, then visit http://localhost:8081</small></p>
+      <pre>{`kubectl port-forward -n ${live.namespace} svc/${live.app} 8081:80`}</pre>
+      <br />
+    </>}
+    {live && !connected && <p><small>Kubernetes is not connected, so this deployment is only saved.</small></p>}
+    {liveError && <p className="error" role="alert">{liveError}</p>}
 
     <div className="subtabs">
       {tabs.map(t => <button key={t} type="button" className={t === tab ? 'on' : ''}
@@ -229,7 +272,7 @@ export function Detail() {
 
     {tab === 'Manifest' && <>
       <div className="row">
-        <p>Kubernetes YAML for your saved settings. Nothing is applied to a cluster.</p>
+        <p>A readable YAML preview of your settings. Names in the cluster differ slightly.</p>
         <span>
           <button type="button" onClick={copy}>Copy</button>
           <button type="button" onClick={download}>Download</button>
@@ -239,11 +282,11 @@ export function Detail() {
     </>}
 
     {tab === 'Logs' && <>
-      <h3>Logs (sample data, not from your app)</h3>
-      <pre>{`[sample] Pulling image ${d.image}\n[sample] Container started\n[sample] Listening on port ${d.port}`}</pre>
-      <h3>Usage (sample data)</h3>
-      <label>CPU, 30%<progress max="100" value="30" /></label>
-      <label>Memory, 45%<progress max="100" value="45" /></label>
+      <h3>Logs (last 100 lines)</h3>
+      {outputError && <p className="error" role="alert">{outputError}</p>}
+      {!output ? !outputError && <Skeleton rows={2} />
+        : !output.enabled ? <p className="empty">Logs need a connected Kubernetes cluster.</p>
+        : <pre>{output.text || 'No logs yet.'}</pre>}
     </>}
   </>;
 }

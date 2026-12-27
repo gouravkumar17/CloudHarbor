@@ -1,6 +1,7 @@
 import { Router } from 'express';
 import { Project, Deployment } from '../models.js';
 import { h, fail, pick, log } from '../lib/helpers.js';
+import * as cluster from '../lib/k8s.js';
 
 // Mounted at /api/deployments
 const router = Router();
@@ -13,6 +14,24 @@ const snapshot = d => ({
 });
 const state = d => JSON.stringify([d.image, d.branch, d.port, d.cpu, d.memory, d.env.map(e => [e.key, e.value])]);
 const label = d => `${d.project?.name}: ${d.image}`;
+
+const setStatus = async (d, status) => {
+  if (d.status === status) return;
+  d.status = status;
+  await Deployment.updateOne({ _id: d._id }, { status }, { timestamps: false });
+};
+
+// Sends the settings to Kubernetes. The saved record stays even if this fails.
+const publish = async d => {
+  if (!cluster.enabled) return;
+  try {
+    await cluster.deploy(d);
+    await setStatus(d, 'starting');
+  } catch (e) {
+    console.error('Deploy failed:', e.body || e.message);
+    await setStatus(d, 'failed');
+  }
+};
 
 // Finds a deployment that belongs to the signed-in user
 const findOwn = async req => {
@@ -33,6 +52,7 @@ const apply = async (d, changes, action) => {
     d.revision += 1;
     await d.save();
     await log(d.owner, action, label(d));
+    await publish(d);
   }
   return d;
 };
@@ -48,11 +68,42 @@ router.post('/', h(async (req, res) => {
 
   const d = await Deployment.create({ ...pick(req.body, ['project', ...settings]), owner: req.uid });
   await log(req.uid, 'Created deployment', `${project.name}: ${d.image}`);
+  await publish(d);
   res.json(d);
 }));
 
 router.get('/:id', h(async (req, res) => {
   res.json(await findOwn(req));
+}));
+
+// Live state from the cluster
+router.get('/:id/status', h(async (req, res) => {
+  const d = await findOwn(req);
+  if (!cluster.enabled) return res.json({ enabled: false, state: d.status });
+
+  const live = await cluster.status(d);
+  await setStatus(d, live.state);
+  res.json({ enabled: true, namespace: cluster.namespaceOf(d), app: cluster.appName(d), ...live });
+}));
+
+router.get('/:id/logs', h(async (req, res) => {
+  const d = await findOwn(req);
+  if (!cluster.enabled) return res.json({ enabled: false, text: '' });
+
+  // A container that has not started yet has no logs
+  const text = await cluster.logs(d).catch(e => {
+    if (e.code === 400) return '';
+    throw e;
+  });
+  res.json({ enabled: true, text: text || '' });
+}));
+
+router.post('/:id/deploy', h(async (req, res) => {
+  const d = await findOwn(req);
+  if (!cluster.enabled) fail(400, 'Kubernetes is not connected');
+  await publish(d);
+  await log(req.uid, 'Redeployed deployment', label(d));
+  res.json(d);
 }));
 
 router.put('/:id', h(async (req, res) => {
@@ -68,6 +119,7 @@ router.post('/:id/rollback/:number', h(async (req, res) => {
 
 router.delete('/:id', h(async (req, res) => {
   const d = await findOwn(req);
+  if (cluster.enabled) await cluster.remove(d); // stop the app first
   await d.deleteOne();
   await log(req.uid, 'Removed deployment', label(d));
   res.json({ ok: true });

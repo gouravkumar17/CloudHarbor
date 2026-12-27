@@ -15,7 +15,7 @@ spec:
     spec:
       containers:
         - name: client
-          image: cloudharbor-client:v1
+          image: cloudharbor-client:v2
           imagePullPolicy: IfNotPresent
           ports:
             - containerPort: 80
