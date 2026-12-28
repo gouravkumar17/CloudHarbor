@@ -5,6 +5,7 @@ import { ask, toast } from '../lib/ui.js';
 import { manifest } from '../lib/manifest.js';
 import { Crumbs } from '../components/crumbs.jsx';
 import { Skeleton } from '../components/feedback.jsx';
+import { CopyBlock } from '../components/copy.jsx';
 
 const blank = { project: '', image: '', branch: 'main', port: 3000, cpu: '250m', memory: '256Mi', env: '' };
 const lines = text => text.split('\n').filter(l => l.trim());
@@ -242,7 +243,7 @@ export function Detail() {
 
     {connected && <>
       <p><small>To open this app, run the command below, then visit http://localhost:8081</small></p>
-      <pre>{`kubectl port-forward -n ${live.namespace} svc/${live.app} 8081:80`}</pre>
+      <CopyBlock text={`kubectl port-forward -n ${live.namespace} svc/${live.app} 8081:80`} />
       <br />
     </>}
     {live && !connected && <p><small>Kubernetes is not connected, so this deployment is only saved.</small></p>}
