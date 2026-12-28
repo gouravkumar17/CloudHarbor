@@ -3,6 +3,9 @@ import * as k8s from '@kubernetes/client-node';
 // On only inside a cluster, or when KUBE_ENABLED=true is set for local testing
 export const enabled = Boolean(process.env.KUBERNETES_SERVICE_HOST) || process.env.KUBE_ENABLED === 'true';
 
+// Apps get their own URL only when APP_DOMAIN is set
+const { APP_DOMAIN, APP_PORT } = process.env;
+
 let api;
 function clients() {
   if (!api) {
@@ -19,6 +22,8 @@ function clients() {
 
 export const namespaceOf = d => `tenant-${d.owner}`;
 export const appName = d => `app-${d._id}`;
+export const appUrl = d =>
+  APP_DOMAIN ? `http://${appName(d)}.${APP_DOMAIN}${APP_PORT ? ':' + APP_PORT : ''}` : '';
 
 // Creates the object, or updates it if it already exists
 const save = spec => clients().objects.patch(
@@ -50,7 +55,19 @@ export async function deploy(d) {
     apiVersion: 'networking.k8s.io/v1', kind: 'NetworkPolicy',
     metadata: { name: 'same-namespace-only', namespace },
     // The library spells "from" as "_from"; plain "from" is silently dropped
-    spec: { podSelector: {}, policyTypes: ['Ingress'], ingress: [{ _from: [{ podSelector: {} }] }] },
+    spec: {
+      podSelector: {},
+      policyTypes: ['Ingress'],
+      ingress: [{
+        _from: [
+          { podSelector: {} }, // pods of the same tenant
+          { // and the Traefik ingress controller, nothing else from outside
+            namespaceSelector: { matchLabels: { 'kubernetes.io/metadata.name': 'kube-system' } },
+            podSelector: { matchLabels: { 'app.kubernetes.io/name': 'traefik' } },
+          },
+        ],
+      }],
+    },
   });
   await save({
     apiVersion: 'apps/v1', kind: 'Deployment',
@@ -81,12 +98,27 @@ export async function deploy(d) {
     metadata: { name, namespace, labels },
     spec: { selector: { app: name }, ports: [{ port: 80, targetPort: d.port }] },
   });
+
+  if (APP_DOMAIN) {
+    await save({
+      apiVersion: 'networking.k8s.io/v1', kind: 'Ingress',
+      metadata: { name, namespace, labels },
+      spec: {
+        rules: [{
+          host: `${name}.${APP_DOMAIN}`,
+          http: { paths: [{ path: '/', pathType: 'Prefix', backend: { service: { name, port: { number: 80 } } } }] },
+        }],
+      },
+    });
+  }
 }
 
 export async function remove(d) {
   const metadata = { name: appName(d), namespace: namespaceOf(d) };
-  await clients().objects.delete({ apiVersion: 'apps/v1', kind: 'Deployment', metadata }).catch(ignoreMissing);
-  await clients().objects.delete({ apiVersion: 'v1', kind: 'Service', metadata }).catch(ignoreMissing);
+  const kinds = [['apps/v1', 'Deployment'], ['v1', 'Service'], ['networking.k8s.io/v1', 'Ingress']];
+  for (const [apiVersion, kind] of kinds) {
+    await clients().objects.delete({ apiVersion, kind, metadata }).catch(ignoreMissing);
+  }
 }
 
 // Newest pod first
@@ -98,8 +130,9 @@ async function podsOf(d) {
 }
 
 export async function status(d) {
+  const url = appUrl(d);
   const pods = await podsOf(d);
-  if (!pods.length) return { state: 'pending', restarts: 0, reason: 'No pod yet' };
+  if (!pods.length) return { state: 'pending', restarts: 0, reason: 'No pod yet', url };
 
   const pod = pods[0];
   const container = pod.status?.containerStatuses?.[0];
@@ -113,6 +146,7 @@ export async function status(d) {
     state: container?.ready ? 'running' : failed ? 'failed' : 'starting',
     restarts: container?.restartCount || 0,
     reason: container?.ready ? '' : reason,
+    url,
   };
 }
 

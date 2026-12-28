@@ -16,13 +16,17 @@ spec:
       serviceAccountName: cloudharbor-server   # gives the permissions from rbac.yaml
       containers:
         - name: server
-          image: cloudharbor-server:v3   # v3 has the NetworkPolicy fix
+          image: cloudharbor-server:v4   # v4 creates an Ingress for each app
           imagePullPolicy: IfNotPresent
           ports:
             - containerPort: 5000
           env:
             - name: MONGO_URI
               value: mongodb://mongo:27017/berth
+            - name: APP_DOMAIN   # each app gets http://<app>.localhost
+              value: localhost
+            - name: APP_PORT     # the k3d port that leads to Traefik
+              value: "8091"
             - name: JWT_SECRET
               valueFrom:
                 secretKeyRef:

@@ -237,13 +237,17 @@ export function Detail() {
           {connected && `, restarts: ${live.restarts}${live.reason ? `, ${live.reason}` : ''}`}
         </small>
       </p>
-      {connected && <button type="button"
-        onClick={() => send(`/deployments/${id}/deploy`, 'POST', undefined, 'Sent to the cluster')}>Redeploy</button>}
+      {connected && <span>
+        {live.url && live.state === 'running' &&
+          <a className="cta" href={live.url} target="_blank" rel="noreferrer">Open app</a>}
+        <button type="button"
+          onClick={() => send(`/deployments/${id}/deploy`, 'POST', undefined, 'Sent to the cluster')}>Redeploy</button>
+      </span>}
     </div>
 
     {connected && <>
-      <p><small>To open this app, run the command below, then visit http://localhost:8081</small></p>
-      <CopyBlock text={`kubectl port-forward -n ${live.namespace} svc/${live.app} 8081:80`} />
+      <p><small>{live.url ? 'App URL' : 'To open this app, run the command below, then visit http://localhost:8081'}</small></p>
+      <CopyBlock text={live.url || `kubectl port-forward -n ${live.namespace} svc/${live.app} 8081:80`} />
       <br />
     </>}
     {live && !connected && <p><small>Kubernetes is not connected, so this deployment is only saved.</small></p>}
