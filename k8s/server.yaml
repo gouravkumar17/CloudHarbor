@@ -16,7 +16,7 @@ spec:
       serviceAccountName: cloudharbor-server   # gives the permissions from rbac.yaml
       containers:
         - name: server
-          image: cloudharbor-server:v2
+          image: cloudharbor-server:v3   # v3 has the NetworkPolicy fix
           imagePullPolicy: IfNotPresent
           ports:
             - containerPort: 5000

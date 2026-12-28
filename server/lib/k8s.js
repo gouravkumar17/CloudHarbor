@@ -49,7 +49,8 @@ export async function deploy(d) {
   await save({
     apiVersion: 'networking.k8s.io/v1', kind: 'NetworkPolicy',
     metadata: { name: 'same-namespace-only', namespace },
-    spec: { podSelector: {}, policyTypes: ['Ingress'], ingress: [{ from: [{ podSelector: {} }] }] },
+    // The library spells "from" as "_from"; plain "from" is silently dropped
+    spec: { podSelector: {}, policyTypes: ['Ingress'], ingress: [{ _from: [{ podSelector: {} }] }] },
   });
   await save({
     apiVersion: 'apps/v1', kind: 'Deployment',
