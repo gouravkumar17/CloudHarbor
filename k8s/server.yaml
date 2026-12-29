@@ -16,7 +16,7 @@ spec:
       serviceAccountName: cloudharbor-server   # gives the permissions from rbac.yaml
       containers:
         - name: server
-          image: cloudharbor-server:v4   # v4 creates an Ingress for each app
+          image: cloudharbor-server:v5   # v5 adds latency and deployment metrics
           imagePullPolicy: IfNotPresent
           ports:
             - containerPort: 5000
@@ -53,9 +53,12 @@ kind: Service
 metadata:
   name: server
   namespace: cloudharbor
+  labels:
+    app: server   # the ServiceMonitor finds the Service by this label
 spec:
   selector:
     app: server
   ports:
-    - port: 5000
+    - name: http
+      port: 5000
       targetPort: 5000

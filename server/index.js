@@ -1,9 +1,9 @@
 import express from 'express';
 import mongoose from 'mongoose';
-import client from 'prom-client';
 import { csrf, requireLogin } from './middleware/security.js';
 import { errorHandler } from './middleware/errors.js';
 import { startMonitoring } from './lib/monitor.js';
+import { measure, metricsPage } from './lib/metrics.js';
 import auth from './routes/auth.js';
 import account from './routes/account.js';
 import projects from './routes/projects.js';
@@ -19,13 +19,8 @@ app.set('trust proxy', 1); // real visitor IP behind Nginx
 app.use(express.json({ limit: '100kb' })); // room for a small profile photo
 
 // Prometheus metrics
-client.collectDefaultMetrics();
-const hits = new client.Counter({ name: 'http_requests_total', help: 'Requests', labelNames: ['method', 'status'] });
-app.use((req, res, next) => {
-  res.on('finish', () => hits.inc({ method: req.method, status: res.statusCode }));
-  next();
-});
-app.get('/metrics', async (_, res) => res.type(client.register.contentType).send(await client.register.metrics()));
+app.use(measure);
+app.get('/metrics', metricsPage);
 
 // Public routes
 app.use('/api', csrf);

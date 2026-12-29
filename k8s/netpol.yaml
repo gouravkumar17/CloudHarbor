@@ -17,7 +17,7 @@ spec:
       ports:
         - port: 27017
 ---
-# Only the website can reach the backend
+# Only the website and Prometheus can reach the backend
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
@@ -33,5 +33,32 @@ spec:
         - podSelector:
             matchLabels:
               app: client
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: monitoring
+          podSelector:
+            matchLabels:
+              app.kubernetes.io/name: prometheus
       ports:
         - port: 5000
+---
+# User apps (namespaces labelled managed-by=cloudharbor) cannot reach monitoring
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: no-tenant-access
+  namespace: monitoring
+spec:
+  podSelector:
+    matchExpressions:
+      - key: app.kubernetes.io/name
+        operator: In
+        values: [grafana, prometheus, alertmanager, kube-state-metrics]
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchExpressions:
+              - key: managed-by
+                operator: NotIn
+                values: [cloudharbor]

@@ -1,6 +1,7 @@
 import { Router } from 'express';
 import { Project, Deployment } from '../models.js';
 import { h, fail, pick, log } from '../lib/helpers.js';
+import { deploymentResults } from '../lib/metrics.js';
 import * as cluster from '../lib/k8s.js';
 
 // Mounted at /api/deployments
@@ -26,8 +27,10 @@ const publish = async d => {
   if (!cluster.enabled) return;
   try {
     await cluster.deploy(d);
+    deploymentResults.inc({ result: 'success' });
     await setStatus(d, 'starting');
   } catch (e) {
+    deploymentResults.inc({ result: 'failure' });
     console.error('Deploy failed:', e.body || e.message);
     await setStatus(d, 'failed');
   }
