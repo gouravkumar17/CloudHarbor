@@ -13,8 +13,11 @@ jobs:
   build:
     runs-on: ubuntu-latest
     strategy:
+      fail-fast: false   # one failing app does not cancel the other
       matrix:
         app: [server, client]
+    env:
+      IMAGE: ghcr.io/gouravkumar17/cloudharbor-${{ matrix.app }}
     steps:
       - uses: actions/checkout@v6
 
@@ -22,11 +25,18 @@ jobs:
         if: matrix.app == 'server'
         run: find server -name '*.js' -not -path '*/node_modules/*' -print0 | xargs -0 -n1 node --check
 
-      - name: Build image
-        run: docker build -t ghcr.io/gouravkumar17/cloudharbor-${{ matrix.app }}:${{ github.sha }} ./${{ matrix.app }}
-
-      - name: Push image
+      - name: Log in to GHCR
         if: github.event_name == 'push'
+        run: echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u ${{ github.actor }} --password-stdin
+
+      # A separate builder uploads its own layers instead of borrowing them from other repos
+      - name: Set up builder
+        run: docker buildx create --use
+
+      - name: Build and push
         run: |
-          echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u ${{ github.actor }} --password-stdin
-          docker push ghcr.io/gouravkumar17/cloudharbor-${{ matrix.app }}:${{ github.sha }}
+          docker buildx build ./${{ matrix.app }} \
+            --tag "$IMAGE:${{ github.sha }}" \
+            --label "org.opencontainers.image.source=https://github.com/${{ github.repository }}" \
+            --provenance=false \
+            ${{ github.event_name == 'push' && '--push' || '' }}
