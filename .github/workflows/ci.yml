@@ -1,0 +1,32 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+  packages: write   # needed to push images to GHCR
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        app: [server, client]
+    steps:
+      - uses: actions/checkout@v6
+
+      - name: Check server code for syntax errors
+        if: matrix.app == 'server'
+        run: find server -name '*.js' -not -path '*/node_modules/*' -print0 | xargs -0 -n1 node --check
+
+      - name: Build image
+        run: docker build -t ghcr.io/gouravkumar17/cloudharbor-${{ matrix.app }}:${{ github.sha }} ./${{ matrix.app }}
+
+      - name: Push image
+        if: github.event_name == 'push'
+        run: |
+          echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u ${{ github.actor }} --password-stdin
+          docker push ghcr.io/gouravkumar17/cloudharbor-${{ matrix.app }}:${{ github.sha }}
