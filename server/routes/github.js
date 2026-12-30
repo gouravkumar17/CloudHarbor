@@ -1,5 +1,6 @@
 import { Router } from 'express';
 import { h, fail } from '../lib/helpers.js';
+import { analyze } from '../lib/analyze.js';
 
 // Mounted at /api/github
 const router = Router();
@@ -37,6 +38,25 @@ const cached = async (key, load) => {
   return data;
 };
 
+// File list of the default branch, and a way to read one file
+const openRepo = async (owner, name) => {
+  const base = `/repos/${owner}/${name}`;
+  const { default_branch: branch } = await github(base);
+  const tree = await github(`${base}/git/trees/${encodeURIComponent(branch)}?recursive=1`);
+
+  const files = tree.tree
+    .filter(f => f.type === 'blob' && !f.path.split('/').includes('node_modules'))
+    .map(f => f.path);
+
+  const read = async path => {
+    const url = `${base}/contents/${path.split('/').map(encodeURIComponent).join('/')}?ref=${encodeURIComponent(branch)}`;
+    const file = await github(url);
+    return Buffer.from(file.content || '', 'base64').toString('utf8');
+  };
+
+  return { branch, files, read, truncated: Boolean(tree.truncated) };
+};
+
 router.get('/', h(async (req, res) => {
   const { owner, name } = parse(req.query.repo);
 
@@ -54,30 +74,27 @@ router.get('/', h(async (req, res) => {
   }));
 }));
 
+// What the repo contains and how to build it
+router.get('/analyze', h(async (req, res) => {
+  const { owner, name } = parse(req.query.repo);
+
+  res.json(await cached(`analyze ${owner}/${name}`.toLowerCase(), async () => {
+    const { branch, files, read } = await openRepo(owner, name);
+    return { branch, ...await analyze(files, read) };
+  }));
+}));
+
 router.get('/check', h(async (req, res) => {
   const { owner, name } = parse(req.query.repo);
 
   res.json(await cached(`check ${owner}/${name}`.toLowerCase(), async () => {
-    const base = `/repos/${owner}/${name}`;
-    const repo = await github(base);
-    const branch = repo.default_branch;
-    const tree = await github(`${base}/git/trees/${encodeURIComponent(branch)}?recursive=1`);
-
-    const files = tree.tree
-      .filter(f => f.type === 'blob' && !f.path.split('/').includes('node_modules'))
-      .map(f => f.path);
+    const { branch, files, read, truncated } = await openRepo(owner, name);
     const named = pattern => files.filter(path => pattern.test(path.split('/').pop()));
-
-    // Reads up to 3 small text files
-    const read = paths => Promise.all(paths.slice(0, 3).map(async path => {
-      const url = `${base}/contents/${path.split('/').map(encodeURIComponent).join('/')}?ref=${encodeURIComponent(branch)}`;
-      const file = await github(url);
-      return Buffer.from(file.content || '', 'base64').toString('utf8');
-    }));
+    const readSome = paths => Promise.all(paths.slice(0, 3).map(read));
 
     const dockerfiles = named(/^Dockerfile$/);
     const envFiles = named(/^\.env(\..+)?$/).filter(p => !/(example|sample|template)$/i.test(p));
-    const [dockerText, ignoreText] = await Promise.all([read(dockerfiles), read(named(/^\.gitignore$/))]);
+    const [dockerText, ignoreText] = await Promise.all([readSome(dockerfiles), readSome(named(/^\.gitignore$/))]);
 
     const ports = [...new Set(dockerText.flatMap(text =>
       [...text.matchAll(/^\s*EXPOSE\s+(\d+)/gim)].map(m => m[1])))];
@@ -104,7 +121,7 @@ router.get('/check', h(async (req, res) => {
 
     return {
       branch,
-      truncated: Boolean(tree.truncated),
+      truncated,
       score: checks.reduce((sum, c) => sum + (c.ok ? c.points : 0), 0),
       checks,
     };
