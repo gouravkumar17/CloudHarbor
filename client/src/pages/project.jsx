@@ -6,8 +6,9 @@ import { Crumbs } from '../components/crumbs.jsx';
 import { Skeleton } from '../components/feedback.jsx';
 import { Readiness } from '../components/readiness.jsx';
 import { Generator } from '../components/generator.jsx';
+import { GithubDeploy } from '../components/github-deploy.jsx';
 
-const tabs = ['Overview', 'Deployments', 'Readiness', 'Files', 'Settings'];
+const tabs = ['Overview', 'Deploy', 'Deployments', 'Readiness', 'Files', 'Settings'];
 
 export function Project() {
   const { id } = useParams();
@@ -73,21 +74,28 @@ export function Project() {
         <div><small>Repository</small><a href={project.repo} target="_blank" rel="noreferrer">{project.repo}</a></div>
         <div><small>Created</small>{new Date(project.createdAt).toLocaleDateString()}</div>
         <div><small>Latest deployment</small>
-          {last ? <Link to={'/deployments/' + last._id}>{last.image} ({last.status})</Link> : 'None yet'}
+          {last ? <Link to={'/deployments/' + last._id}>{last.image.split('/').pop()} ({last.status})</Link> : 'None yet'}
         </div>
       </div>
-      <p><br /><Link className="cta" to={'/deploy?project=' + id}>New deployment</Link></p>
+      <p><br /><button type="button" onClick={() => setTab('Deploy')}>Deploy from GitHub</button></p>
     </>}
 
-    {tab === 'Deployments' && (deployments.length === 0
-      ? <p className="empty">No deployments yet. <Link to={'/deploy?project=' + id}>Create one</Link></p>
-      : deployments.map(d => <article key={d._id} className="row">
-        <div>
-          <h3><Link to={'/deployments/' + d._id}>{d.image}</Link></h3>
-          <small>Port {d.port}, branch {d.branch}, {new Date(d.createdAt).toLocaleDateString()}</small>
-        </div>
-        <span className="badge">{d.status}</span>
-      </article>))}
+    {tab === 'Deploy' && (project.repo.startsWith('https://github.com/')
+      ? <GithubDeploy key={project.repo} project={project} />
+      : <p className="empty">Automatic deploy works only with GitHub repos.</p>)}
+
+    {tab === 'Deployments' && <>
+      <p><Link to={'/deploy?project=' + id}>Deploy an existing Docker image instead</Link></p>
+      {deployments.length === 0
+        ? <p className="empty">No deployments yet.</p>
+        : deployments.map(d => <article key={d._id} className="row">
+          <div>
+            <h3><Link to={'/deployments/' + d._id}>{d.image.split('/').pop()}</Link></h3>
+            <small>Port {d.port}, branch {d.branch}, {new Date(d.createdAt).toLocaleDateString()}</small>
+          </div>
+          <span className="badge">{d.status}</span>
+        </article>)}
+    </>}
 
     {tab === 'Readiness' && <Readiness key={project.repo} repo={project.repo} />}
 
