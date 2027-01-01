@@ -57,6 +57,16 @@ const openRepo = async (owner, name) => {
   return { branch, files, read, truncated: Boolean(tree.truncated) };
 };
 
+// Used by the /analyze API and by builds
+export const analyzeRepo = async url => {
+  const { owner, name } = parse(url);
+  const analysis = await cached(`analyze ${owner}/${name}`.toLowerCase(), async () => {
+    const { branch, files, read } = await openRepo(owner, name);
+    return { branch, ...await analyze(files, read) };
+  });
+  return { owner, name, analysis };
+};
+
 router.get('/', h(async (req, res) => {
   const { owner, name } = parse(req.query.repo);
 
@@ -76,12 +86,7 @@ router.get('/', h(async (req, res) => {
 
 // What the repo contains and how to build it
 router.get('/analyze', h(async (req, res) => {
-  const { owner, name } = parse(req.query.repo);
-
-  res.json(await cached(`analyze ${owner}/${name}`.toLowerCase(), async () => {
-    const { branch, files, read } = await openRepo(owner, name);
-    return { branch, ...await analyze(files, read) };
-  }));
+  res.json((await analyzeRepo(req.query.repo)).analysis);
 }));
 
 router.get('/check', h(async (req, res) => {

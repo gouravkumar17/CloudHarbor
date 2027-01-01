@@ -6,6 +6,9 @@ export const enabled = Boolean(process.env.KUBERNETES_SERVICE_HOST) || process.e
 // Apps get their own URL only when APP_DOMAIN is set
 const { APP_DOMAIN, APP_PORT } = process.env;
 
+// Private and local address ranges that user apps must not call
+const PRIVATE = ['10.0.0.0/8', '172.16.0.0/12', '192.168.0.0/16', '169.254.0.0/16', '100.64.0.0/10'];
+
 let api;
 function clients() {
   if (!api) {
@@ -57,7 +60,7 @@ export async function deploy(d) {
     // The library spells "from" as "_from"; plain "from" is silently dropped
     spec: {
       podSelector: {},
-      policyTypes: ['Ingress'],
+      policyTypes: ['Ingress', 'Egress'],
       ingress: [{
         _from: [
           { podSelector: {} }, // pods of the same tenant
@@ -67,6 +70,14 @@ export async function deploy(d) {
           },
         ],
       }],
+      egress: [
+        { to: [{ podSelector: {} }] }, // the tenant's own apps
+        { // DNS lookups
+          to: [{ namespaceSelector: { matchLabels: { 'kubernetes.io/metadata.name': 'kube-system' } } }],
+          ports: [{ protocol: 'UDP', port: 53 }, { protocol: 'TCP', port: 53 }],
+        },
+        { to: [{ ipBlock: { cidr: '0.0.0.0/0', except: PRIVATE } }] }, // the public internet
+      ],
     },
   });
   await save({
