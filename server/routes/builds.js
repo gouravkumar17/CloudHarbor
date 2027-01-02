@@ -14,6 +14,23 @@ const statusOf = (id, owner) => buildStatus(id, owner).catch(e => {
   throw e;
 });
 
+// Front-end frameworks copy these values into the files while building.
+// They end up visible in the browser, so only public settings belong here.
+const addBuildValues = (dockerfile, service, values = {}) => {
+  if (!dockerfile || service.type !== 'static') return dockerfile;
+
+  const lines = Object.entries(values)
+    .filter(([key]) => service.env.includes(key) && /^(REACT_APP_|VITE_)[A-Z0-9_]+$/.test(key))
+    .map(([key, value]) => {
+      // Only plain characters, so a value can never add its own Dockerfile lines
+      if (!/^[\w.:/?&=@%+-]{0,300}$/.test(String(value))) fail(400, `${key} has characters that are not allowed`);
+      return `ENV ${key}="${value}"\n`;
+    })
+    .join('');
+
+  return dockerfile.replace('RUN npm run build', () => `${lines}RUN npm run build`);
+};
+
 router.post('/', h(async (req, res) => {
   if (!enabled) fail(400, 'Kubernetes is not connected');
 
@@ -34,7 +51,7 @@ router.post('/', h(async (req, res) => {
     owner: req.uid,
     repo: `https://github.com/${owner}/${name}.git`,
     branch: analysis.branch,
-    service,
+    service: { ...service, dockerfile: addBuildValues(service.dockerfile, service, req.body.values) },
   });
   latest.set(req.uid, build.id);
   await log(req.uid, 'Started a build', `${project.name}: ${service.name}`);

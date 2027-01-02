@@ -5,8 +5,10 @@ const skip = /(^|\/)(node_modules|dist|build|examples?|tests?)\//;
 const join = (dir, name) => (dir ? `${dir}/${name}` : name);
 const serverLibs = ['express', 'fastify', 'koa', '@nestjs/core', '@hapi/hapi'];
 
-const install = (files, dir) =>
-  files.includes(join(dir, 'package-lock.json')) ? 'npm ci' : 'npm install';
+// If the lock file does not match package.json, fall back to a normal install
+const install = (files, dir) => files.includes(join(dir, 'package-lock.json'))
+  ? 'npm ci || npm install --legacy-peer-deps'
+  : 'npm install';
 
 const nodeImage = ({ install, build, command, port }) => `FROM node:24-alpine
 WORKDIR /app
@@ -41,16 +43,22 @@ COPY . /usr/share/nginx/html
 EXPOSE 80
 `;
 
+const hidden = ['PORT', 'NODE_ENV', 'DEV', 'PROD', 'MODE', 'PUBLIC_URL'];
+
 // Variable names the app expects, so the user only has to fill in values
-function envNames(...texts) {
+function envNames(example, ...code) {
   const names = new Set();
-  for (const text of texts) {
-    for (const m of text.matchAll(/(?:process\.env\.|import\.meta\.env\.|^\s*)([A-Z][A-Z0-9_]+)(?==|\b)/gm)) {
-      names.add(m[1]);
-    }
+  for (const m of example.matchAll(/^\s*([A-Z][A-Z0-9_]+)\s*=/gm)) names.add(m[1]);
+  for (const text of code) {
+    for (const m of text.matchAll(/(?:process\.env|import\.meta\.env)\.([A-Z][A-Z0-9_]+)/g)) names.add(m[1]);
   }
-  return [...names].filter(n => !['PORT', 'NODE_ENV', 'DEV', 'PROD', 'MODE'].includes(n));
+  return [...names].filter(n => !hidden.includes(n));
 }
+
+// React apps usually read their settings in files like api.js or config.js
+const settingsFiles = (files, dir) => files
+  .filter(f => f.startsWith(join(dir, 'src/')) && /(api|axios|config|client|socket)[^/]*\.[jt]sx?$/i.test(f))
+  .slice(0, 6);
 
 async function service(files, read, dir) {
   const has = name => files.includes(join(dir, name));
@@ -82,7 +90,9 @@ async function service(files, read, dir) {
   if (!isServer && (deps.vite || deps['react-scripts'])) {
     if (!scripts.build) return { name, dir, problem: 'No build script in package.json' };
     const output = deps['react-scripts'] ? 'build' : 'dist';
-    return { ...base, type: 'static', port: 80, dockerfile: staticImage({ install: install(files, dir), output }) };
+    const code = await Promise.all(settingsFiles(files, dir).map(read));
+    return { ...base, env: envNames(example, ...code), type: 'static', port: 80,
+      dockerfile: staticImage({ install: install(files, dir), output }) };
   }
 
   const entry = [pkg.main, 'server.js', 'index.js', 'app.js', 'src/server.js', 'src/index.js']

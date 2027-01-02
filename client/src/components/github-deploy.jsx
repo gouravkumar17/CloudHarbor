@@ -32,7 +32,7 @@ function Service({ service, project, existing, busy, onBusy }) {
     onBusy(true);
     try {
       setStep('Building the image…');
-      const build = await api('/builds', 'POST', { project: project._id, service: service.name });
+      const build = await api('/builds', 'POST', { project: project._id, service: service.name, values });
 
       let result = { status: 'running' };
       while (result.status === 'running') {
